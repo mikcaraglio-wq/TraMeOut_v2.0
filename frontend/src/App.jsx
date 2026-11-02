@@ -1,6 +1,13 @@
+import { Route, Routes } from "react-router-dom";
+import EditAthletePage from "./pages/EditAthletePage";
 import HomePage from "./pages/HomePage";
 
-// For now the app is a single page. In step 4 we'll add routing.
+// Each Route maps a URL to a page component.
 export default function App() {
-  return <HomePage />;
+  return (
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/athletes/:id/edit" element={<EditAthletePage />} />
+    </Routes>
+  );
 }

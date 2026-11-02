@@ -15,9 +15,9 @@ class AthleteBase(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     sex: Literal["M", "F"]
     birth_date: date
-    max_hr: int | None = Field(default=None, gt=0, lt=260)
-    anaerobic_threshold_hr: int | None = Field(default=None, gt=0, lt=260)
-    aerobic_threshold_hr: int | None = Field(default=None, gt=0, lt=260)
+    max_hr: int | None = Field(default=None, gt=60, lt=230)
+    anaerobic_threshold_hr: int | None = Field(default=None, gt=50, lt=200)
+    aerobic_threshold_hr: int | None = Field(default=None, gt=40, lt=190)
 
 
 class AthleteCreate(AthleteBase):

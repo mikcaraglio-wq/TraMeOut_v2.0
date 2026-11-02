@@ -1,31 +1,11 @@
 import { useEffect, useState } from "react";
-import { createAthlete, getAthletes } from "../api/athletes";
-
-// Values the form starts with (and returns to after saving).
-const EMPTY_FORM = {
-  name: "",
-  sex: "M",
-  birth_date: "",
-  max_hr: "",
-  anaerobic_threshold_hr: "",
-  aerobic_threshold_hr: "",
-};
-
-// Empty input fields give "" but the API expects a number or null.
-function toNumberOrNull(value) {
-  return value === "" ? null : Number(value);
-}
+import { Link } from "react-router-dom";
+import { createAthlete, deleteAthlete, getAthletes } from "../api/athletes";
+import AthleteForm from "../components/AthleteForm";
 
 export default function HomePage() {
-  // State = data that, when changed, makes React redraw the page.
   const [athletes, setAthletes] = useState([]);
-  const [form, setForm] = useState(EMPTY_FORM);
   const [error, setError] = useState(null);
-
-  // Load the list once, when the page first appears.
-  useEffect(() => {
-    loadAthletes();
-  }, []);
 
   async function loadAthletes() {
     try {
@@ -35,24 +15,34 @@ export default function HomePage() {
     }
   }
 
-  // One handler for all inputs: uses the input's "name" attribute
-  // to know which field of the form to update.
-  function handleChange(event) {
-    setForm({ ...form, [event.target.name]: event.target.value });
+  useEffect(() => {
+    loadAthletes();
+
+    // The edit page opens in ANOTHER tab. When you come back to this tab
+    // the browser fires a "focus" event: we use it to refresh the list.
+    window.addEventListener("focus", loadAthletes);
+    // Cleanup: remove the listener when the page disappears.
+    return () => window.removeEventListener("focus", loadAthletes);
+  }, []);
+
+  async function handleCreate(data) {
+    try {
+      await createAthlete(data);
+      setError(null);
+      loadAthletes();
+    } catch (e) {
+      setError(e.message);
+    }
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault(); // stops the browser from reloading the page
+  async function handleDelete(athlete) {
+    // confirm() shows a native yes/no dialog and returns true/false.
+    if (!window.confirm(`Delete ${athlete.name}? This cannot be undone.`)) {
+      return;
+    }
     try {
-      await createAthlete({
-        ...form,
-        max_hr: toNumberOrNull(form.max_hr),
-        anaerobic_threshold_hr: toNumberOrNull(form.anaerobic_threshold_hr),
-        aerobic_threshold_hr: toNumberOrNull(form.aerobic_threshold_hr),
-      });
-      setForm(EMPTY_FORM);
-      setError(null);
-      loadAthletes(); // refresh the list
+      await deleteAthlete(athlete.id);
+      loadAthletes();
     } catch (e) {
       setError(e.message);
     }
@@ -66,43 +56,25 @@ export default function HomePage() {
 
       <ul>
         {athletes.map((a) => (
-          <li key={a.id}>{a.name}</li>
+          <li key={a.id} style={{ marginBottom: 8 }}>
+            {a.name}{" "}
+            {/* target="_blank" opens the link in a new tab */}
+            <Link to={`/athletes/${a.id}/edit`} target="_blank">
+              <button type="button">Edit</button>
+            </Link>{" "}
+            <button type="button" onClick={() => handleDelete(a)}>
+              Delete
+            </button>
+          </li>
         ))}
       </ul>
 
       <h2>New athlete</h2>
-      <form onSubmit={handleSubmit}>
-        <p>
-          <input name="name" placeholder="Name" value={form.name}
-                 onChange={handleChange} required />
-        </p>
-        <p>
-          <select name="sex" value={form.sex} onChange={handleChange}>
-            <option value="M">Male</option>
-            <option value="F">Female</option>
-          </select>
-        </p>
-        <p>
-          Date of birth:{" "}
-          <input type="date" name="birth_date" value={form.birth_date}
-                 onChange={handleChange} required />
-        </p>
-        <p>
-          <input type="number" name="max_hr" placeholder="Max HR"
-                 value={form.max_hr} onChange={handleChange} />
-        </p>
-        <p>
-          <input type="number" name="anaerobic_threshold_hr"
-                 placeholder="Anaerobic threshold HR"
-                 value={form.anaerobic_threshold_hr} onChange={handleChange} />
-        </p>
-        <p>
-          <input type="number" name="aerobic_threshold_hr"
-                 placeholder="Aerobic threshold HR"
-                 value={form.aerobic_threshold_hr} onChange={handleChange} />
-        </p>
-        <button type="submit">Create athlete</button>
-      </form>
+      <AthleteForm
+        submitLabel="Create athlete"
+        onSubmit={handleCreate}
+        resetOnSubmit
+      />
     </div>
   );
 }
