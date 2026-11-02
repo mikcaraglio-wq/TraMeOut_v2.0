@@ -4,7 +4,7 @@ Why separate from models.py? Models = how data is STORED.
 Schemas = how data is EXCHANGED with the outside world.
 They are often similar, but not always (e.g. you never send a password back).
 """
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -15,9 +15,9 @@ class AthleteBase(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     sex: Literal["M", "F"]
     birth_date: date
-    max_hr: int | None = Field(default=None, gt=60, lt=230)
-    anaerobic_threshold_hr: int | None = Field(default=None, gt=50, lt=200)
-    aerobic_threshold_hr: int | None = Field(default=None, gt=40, lt=190)
+    max_hr: int | None = Field(default=None, gt=0, lt=260)
+    anaerobic_threshold_hr: int | None = Field(default=None, gt=0, lt=260)
+    aerobic_threshold_hr: int | None = Field(default=None, gt=0, lt=260)
 
 
 class AthleteCreate(AthleteBase):
@@ -30,4 +30,23 @@ class AthleteRead(AthleteBase):
     id: int
 
     # Allows building this schema directly from a SQLAlchemy object.
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ActivityRead(BaseModel):
+    """What the API returns for an activity.
+
+    There is no ActivityCreate: activities are not created by the user
+    through a form, they are imported from providers (step 9).
+    """
+    id: int
+    athlete_id: int
+    source: str
+    name: str
+    sport: str
+    start_time: datetime
+    duration_s: int
+    distance_m: float | None
+    avg_hr: int | None
+
     model_config = ConfigDict(from_attributes=True)

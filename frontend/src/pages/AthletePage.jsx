@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { getAthlete } from "../api/athletes";
 import Section from "../components/Section";
 import { calculateAge } from "../utils/dates";
+import ActivityList from "../components/ActivityList";
 
 /**
  * Page shown at /athletes/:id
@@ -109,8 +110,10 @@ export default function AthletePage() {
       </Section>
 
       <Section title="Activities">
-        {/* Steps 5 and 6 */}
-        <p style={{ color: "#888" }}>Coming soon: list of activities.</p>
+        {/* Step 5: the component loads and displays the activities.
+            `id` comes from the URL (a string), which is fine for building
+            the request URL. In step 6 each row will open the detail page. */}
+        <ActivityList athleteId={id} />
       </Section>
     </div>
   );
