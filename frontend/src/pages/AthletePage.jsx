@@ -4,6 +4,7 @@ import { getAthlete } from "../api/athletes";
 import Section from "../components/Section";
 import { calculateAge } from "../utils/dates";
 import ActivityList from "../components/ActivityList";
+import StatsPanel from "../components/StatsPanel";
 
 /**
  * Page shown at /athletes/:id
@@ -100,8 +101,8 @@ export default function AthletePage() {
       {/* ---- Placeholders: each will be replaced in a later step ---- */}
 
       <Section title="Statistics">
-        {/* Step 7 */}
-        <p style={{ color: "#888" }}>Coming soon: total time and running time.</p>
+        {/* Step 7: the component loads and displays the statistics. */}
+        <StatsPanel athleteId={id} />
       </Section>
 
       <Section title="Running time per year">

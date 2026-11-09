@@ -50,3 +50,14 @@ class ActivityRead(BaseModel):
     avg_hr: int | None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class AthleteStats(BaseModel):
+    """What GET /athletes/{id}/stats returns.
+
+    No `from_attributes` here: the service returns a plain dictionary,
+    and Pydantic can read dictionaries without any special setting.
+    """
+    total_time_s: int
+    running_time_s: int
+    activity_count: int
