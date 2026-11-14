@@ -5,6 +5,7 @@ import Section from "../components/Section";
 import { calculateAge } from "../utils/dates";
 import ActivityList from "../components/ActivityList";
 import StatsPanel from "../components/StatsPanel";
+import RunningPerYearChart from "../components/RunningPerYearChart";
 
 /**
  * Page shown at /athletes/:id
@@ -106,8 +107,8 @@ export default function AthletePage() {
       </Section>
 
       <Section title="Running time per year">
-        {/* Step 8 */}
-        <p style={{ color: "#888" }}>Coming soon: yearly histogram.</p>
+        {/* Step 8: bar chart with one bar per year. */}
+        <RunningPerYearChart athleteId={id} />
       </Section>
 
       <Section title="Activities">

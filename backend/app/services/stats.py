@@ -49,3 +49,43 @@ def get_athlete_stats(db: Session, athlete_id: int) -> dict:
         "running_time_s": running_s,
         "activity_count": activity_count,
     }
+    
+def get_running_time_per_year(db: Session, athlete_id: int) -> list[dict]:
+    """Running time per calendar year, in seconds.
+
+    Returns a list sorted by year, WITHOUT holes: a year with no running
+    between two years with running appears with 0 seconds.
+        [{"year": 2023, "running_time_s": 50000},
+         {"year": 2024, "running_time_s": 0},
+         {"year": 2025, "running_time_s": 72000}]
+    """
+    # SQLite has no YEAR() function. strftime("%Y", date) extracts the year
+    # as TEXT, e.g. "2025". (On PostgreSQL we would use extract(year ...);
+    # this is one of the details that change when you change database.)
+    year = func.strftime("%Y", models.Activity.start_time)
+
+    query = (
+        select(year, func.sum(models.Activity.duration_s))
+        .where(models.Activity.athlete_id == athlete_id)
+        .where(models.Activity.sport == RUNNING)
+        .group_by(year)  # one output row per distinct year
+    )
+
+    # Build a dictionary {year: seconds}. The year arrives as text, so
+    # we convert it to int: numbers sort and compare correctly,
+    # while the text "999" would sort after "2025".
+    seconds_by_year = {int(y): total for y, total in db.execute(query).all()}
+
+    # No running at all: nothing to fill in.
+    if not seconds_by_year:
+        return []
+
+    # Walk through EVERY year between the first and the last one.
+    # range() excludes its end, hence the + 1.
+    # dict.get(key, 0) returns 0 when the year is not in the dictionary:
+    # that is how the holes get filled.
+    first, last = min(seconds_by_year), max(seconds_by_year)
+    return [
+        {"year": y, "running_time_s": seconds_by_year.get(y, 0)}
+        for y in range(first, last + 1)
+    ]

@@ -1,7 +1,8 @@
 """HTTP endpoints for statistics.
 
-The router is deliberately thin: it checks the athlete exists, calls the
-service, and returns the result. The real work happens in services/stats.py.
+The routers are deliberately thin: they check the athlete exists, call
+the service, and return the result. The real work happens in
+services/stats.py.
 """
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
@@ -21,3 +22,15 @@ def athlete_stats(athlete_id: int, db: Session = Depends(get_db)):
     # which would hide a wrong id).
     get_athlete_or_404(athlete_id, db)
     return stats_service.get_athlete_stats(db, athlete_id)
+
+
+# NEW in step 8.
+# response_model=list[...] : the response is a list of YearlyRunning objects.
+@router.get(
+    "/athletes/{athlete_id}/stats/running-per-year",
+    response_model=list[schemas.YearlyRunning],
+)
+def running_per_year(athlete_id: int, db: Session = Depends(get_db)):
+    """Total running time for each year, for the yearly chart."""
+    get_athlete_or_404(athlete_id, db)
+    return stats_service.get_running_time_per_year(db, athlete_id)

@@ -61,3 +61,8 @@ class AthleteStats(BaseModel):
     total_time_s: int
     running_time_s: int
     activity_count: int
+    
+class YearlyRunning(BaseModel):
+    """One bar of the chart: running time in one calendar year."""
+    year: int
+    running_time_s: int
