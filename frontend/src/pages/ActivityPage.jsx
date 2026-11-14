@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getActivity } from "../api/activities";
+import { useFetch } from "../hooks/useFetch";
 import Section from "../components/Section";
 import {
   capitalize,
@@ -9,6 +10,7 @@ import {
   formatDuration,
   formatPace,
 } from "../utils/format";
+
 
 /**
  * Page shown at /activities/:id
@@ -21,26 +23,7 @@ import {
 export default function ActivityPage() {
   // For the URL "/activities/42", useParams() gives { id: "42" }.
   const { id } = useParams();
-
-  const [activity, setActivity] = useState(null);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    // Ignore answers that arrive after the id has changed (see AthletePage).
-    let outdated = false;
-
-    getActivity(id)
-      .then((data) => {
-        if (!outdated) setActivity(data);
-      })
-      .catch((e) => {
-        if (!outdated) setError(e.message);
-      });
-
-    return () => {
-      outdated = true;
-    };
-  }, [id]);
+  const { data: activity, error } = useFetch(() => getActivity(id), [id]);
 
   // Put the activity name in the browser tab title, so that several
   // open tabs can be told apart.

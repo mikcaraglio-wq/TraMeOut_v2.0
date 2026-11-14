@@ -1,44 +1,22 @@
-import { useEffect, useState } from "react";
 import { getAthleteStats } from "../api/stats";
+import { useFetch } from "../hooks/useFetch";
 import { formatDuration } from "../utils/format";
 
 /**
  * Shows the collected statistics of one athlete.
- *
- * Props:
- *  - athleteId: which athlete's statistics to load
- *
- * Like ActivityList, it loads its own data, so AthletePage only has to
- * say "put the statistics here". It follows the same pattern again:
- * loading / error / success, and ignoring outdated answers.
+ * Compare with the step 7 version: all the loading code is now one line.
+ * The component only describes WHAT to show.
  */
 export default function StatsPanel({ athleteId }) {
-  const [stats, setStats] = useState(null); // null = still loading
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    let outdated = false;
-
-    getAthleteStats(athleteId)
-      .then((data) => {
-        if (!outdated) setStats(data);
-      })
-      .catch((e) => {
-        if (!outdated) setError(e.message);
-      });
-
-    return () => {
-      outdated = true;
-    };
-  }, [athleteId]);
+  const { data: stats, error, loading } = useFetch(
+    () => getAthleteStats(athleteId),
+    [athleteId]
+  );
 
   if (error) return <p style={{ color: "red" }}>{error}</p>;
-  if (!stats) return <p>Loading statistics...</p>;
+  if (loading) return <p>Loading statistics...</p>;
 
   return (
-    // Same "label: value" layout used in ActivityPage (a <dl> with a
-    // two-column CSS grid). The values come from the backend in seconds;
-    // formatDuration turns them into readable text.
     <dl
       style={{
         display: "grid",

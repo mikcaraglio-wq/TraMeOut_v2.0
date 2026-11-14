@@ -21,6 +21,12 @@ from garminconnect import (
 
 from .base import ActivityProvider, ProviderActivity, ProviderError
 
+import logging
+
+# A logger writes messages to the terminal. We use it to keep the FULL
+# technical error (traceback) in the log while the user sees a short message.
+logger = logging.getLogger(__name__)
+
 # Tokens live in backend/garmin_tokens/athlete_<id>/
 # Path(__file__) is THIS file; .parents[2] climbs from
 # providers/ -> app/ -> backend/, so the location does not depend on the
@@ -212,6 +218,14 @@ class GarminProvider(ActivityProvider):
             raise ProviderError("Garmin is limiting requests. Wait a while and retry.")
         except (GarminConnectAuthenticationError, GarminConnectConnectionError) as e:
             raise ProviderError(f"Garmin request failed: {e}")
+        except GarminConnectTooManyRequestsError:
+            raise ProviderError("Garmin is limiting requests. Wait a while and retry.")
+        except (GarminConnectAuthenticationError, GarminConnectConnectionError) as e:
+            raise ProviderError(f"Garmin request failed: {e}")
+        except Exception as e:  # NEW: anything unexpected from the library
+            # logger.exception prints the full traceback in the uvicorn terminal.
+            logger.exception("Unexpected error while downloading from Garmin")
+            raise ProviderError(f"Unexpected Garmin error: {e}")
 
         for item in raw_activities:
             activity = self._translate(item)
@@ -237,6 +251,9 @@ class GarminProvider(ActivityProvider):
                 f"Garmin login failed ({e}). The token may have expired: run "
                 f"python -m app.garmin_login {self.athlete_id} again."
             )
+        except Exception as e:
+            logger.exception("Unexpected error while logging in to Garmin")
+            raise ProviderError(f"Unexpected Garmin login error: {e}")
 
     @staticmethod
     def _translate(item: dict) -> ProviderActivity:

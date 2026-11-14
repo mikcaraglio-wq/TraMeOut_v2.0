@@ -1,11 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getAthlete } from "../api/athletes";
+import { useFetch } from "../hooks/useFetch";
 import Section from "../components/Section";
 import { calculateAge } from "../utils/dates";
 import ActivityList from "../components/ActivityList";
 import StatsPanel from "../components/StatsPanel";
 import RunningPerYearChart from "../components/RunningPerYearChart";
+
+
 
 /**
  * Page shown at /athletes/:id
@@ -29,35 +32,7 @@ export default function AthletePage() {
   // "Loading" is not a separate state: it is simply "athlete is null
   // and there is no error yet".
   const [athlete, setAthlete] = useState(null);
-  const [error, setError] = useState(null);
-
-  // useEffect runs code AFTER the page has been drawn. We use it for
-  // "side effects": things that reach outside React, such as network calls.
-  //
-  // The array at the end ([id]) is the list of dependencies: the effect
-  // runs again whenever one of them changes. Here, if the URL changes from
-  // /athletes/3 to /athletes/4, we load the new athlete.
-  useEffect(() => {
-    // Imagine the user navigates quickly from athlete 3 to athlete 4.
-    // Two requests are in flight, and the answer for 3 could arrive AFTER
-    // the answer for 4, overwriting it with the wrong data.
-    // This flag protects us: the cleanup function (returned below) runs
-    // when the effect is replaced, and marks the old request as outdated.
-    let outdated = false;
-
-    getAthlete(id)
-      .then((data) => {
-        if (!outdated) setAthlete(data);
-      })
-      .catch((e) => {
-        if (!outdated) setError(e.message);
-      });
-
-    // The function returned by an effect is its "cleanup".
-    return () => {
-      outdated = true;
-    };
-  }, [id]);
+  const { data: athlete, error } = useFetch(() => getAthlete(id), [id]);
 
   // A second, separate effect: put the athlete's name in the browser tab
   // title. With several tabs open, this helps you tell them apart!
