@@ -46,22 +46,27 @@ def test_sync_with_unknown_provider_gives_400(client):
 
 def test_sync_with_fake_provider_then_stats(client):
     athlete = client.post("/athletes", json=ATHLETE).json()
-    sync = client.post(f"/athletes/{athlete['id']}/sync?mode=all&provider=fake")
-    assert sync.status_code == 200
-    assert sync.json()["added"] > 0
+    response = client.post(f"/athletes/{athlete['id']}/sync?mode=all&provider=fake")
+    assert response.status_code == 202  # accepted: work done in background
+
+    status = client.get(f"/athletes/{athlete['id']}/sync/status").json()
+    assert status["state"] == "done"
+    assert status["added"] > 0
+    assert status["done"] == status["total"] == status["added"]  # all details too
 
     stats = client.get(f"/athletes/{athlete['id']}/stats").json()
-    assert stats["activity_count"] == sync.json()["added"]
+    assert stats["activity_count"] == status["added"]
+    
 
-
-def test_garmin_not_connected_gives_readable_error(client, monkeypatch, tmp_path):
-    # IMPORTANT: point the token folder to an empty temporary folder.
-    # Otherwise, on YOUR machine, athlete 1 may have real tokens and
-    # this test would contact the real Garmin.
+def test_garmin_not_connected_is_reported_in_the_status(client, monkeypatch, tmp_path):
+    # Point the token folder to an empty temporary folder: on YOUR machine
+    # the real tokens exist and this test would contact the real Garmin.
     monkeypatch.setattr(garmin, "TOKEN_ROOT", tmp_path)
 
     athlete = client.post("/athletes", json=ATHLETE).json()
-    response = client.post(f"/athletes/{athlete['id']}/sync?provider=garmin")
+    assert client.post(f"/athletes/{athlete['id']}/sync?provider=garmin").status_code == 202
 
-    assert response.status_code == 502
-    assert "not connected" in response.json()["detail"]
+    # The failure happens in the background, so it shows up in the STATUS.
+    status = client.get(f"/athletes/{athlete['id']}/sync/status").json()
+    assert status["state"] == "failed"
+    assert "not connected" in status["message"]

@@ -32,3 +32,13 @@ def get_db():
         yield db
     finally:
         db.close()
+
+def get_session_factory():
+    """Dependency that returns the FUNCTION creating database sessions.
+
+    Why do we need it? A background download keeps running AFTER the HTTP
+    response has been sent, when the request's own session (from get_db) is
+    already closed. The job must open its own session, so the router asks
+    for the factory. Tests replace it, like they replace get_db.
+    """
+    return SessionLocal

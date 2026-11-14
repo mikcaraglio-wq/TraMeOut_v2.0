@@ -3,7 +3,7 @@
 To add a provider: write its file, import it here, add one line to
 PROVIDERS. Nothing else in the app changes.
 """
-from .base import ActivityProvider, ProviderError
+from .base import ActivityProvider, ProviderError, RateLimitError
 from .fake import FakeProvider
 from .garmin import GarminProvider
 
@@ -13,7 +13,7 @@ PROVIDERS: dict[str, type[ActivityProvider]] = {
     "garmin": GarminProvider,
 }
 
-DEFAULT_PROVIDER = "garmin"  # changed from "fake"
+DEFAULT_PROVIDER = "garmin"
 
 
 def get_provider(name: str, athlete_id: int) -> ActivityProvider:
@@ -25,4 +25,10 @@ def get_provider(name: str, athlete_id: int) -> ActivityProvider:
     return provider_class(athlete_id)
 
 
-__all__ = ["ActivityProvider", "ProviderError", "DEFAULT_PROVIDER", "get_provider"]
+__all__ = [
+    "ActivityProvider",
+    "ProviderError",
+    "RateLimitError",
+    "DEFAULT_PROVIDER",
+    "get_provider",
+]

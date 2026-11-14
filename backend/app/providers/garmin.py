@@ -1,13 +1,13 @@
-"""Garmin Connect provider.
+"""Garmin Connect provider (unofficial `garminconnect` library).
 
-It uses the unofficial `garminconnect` library. Remember the rule from
-base.py: this file TRANSLATES Garmin's data into ProviderActivity and
-nothing else in the app knows anything about Garmin.
+This file TRANSLATES Garmin's data into our common shapes; nothing else
+in the app knows anything about Garmin.
 
 Authentication: the password is never stored. A one-time login script
-(garmin_login.py) saves a session TOKEN in a folder per athlete; here we
-only reuse it.
+(garmin_login.py) saves a session TOKEN in a folder per athlete.
 """
+import logging
+from contextlib import contextmanager
 from datetime import date, datetime
 from pathlib import Path
 from typing import Iterable
@@ -19,30 +19,26 @@ from garminconnect import (
     GarminConnectTooManyRequestsError,
 )
 
-from .base import ActivityProvider, ProviderActivity, ProviderError
+from .base import (
+    ActivityDetails,
+    ActivityProvider,
+    ProviderActivity,
+    ProviderError,
+    RateLimitError,
+)
 
-import logging
-
-# A logger writes messages to the terminal. We use it to keep the FULL
-# technical error (traceback) in the log while the user sees a short message.
 logger = logging.getLogger(__name__)
 
 # Tokens live in backend/garmin_tokens/athlete_<id>/
-# Path(__file__) is THIS file; .parents[2] climbs from
-# providers/ -> app/ -> backend/, so the location does not depend on the
-# folder you start uvicorn from.
 TOKEN_ROOT = Path(__file__).resolve().parents[2] / "garmin_tokens"
 
 
 def token_dir_for(athlete_id: int) -> Path:
-    """Folder holding the Garmin session of one athlete.
-    Also used by garmin_login.py, so both always agree on the location."""
+    """Folder holding the Garmin session of one athlete."""
     return TOKEN_ROOT / f"athlete_{athlete_id}"
 
 
-# Garmin "typeKey" -> OUR sport names (the vocabulary the whole app uses).
-# This table is the heart of the translation. Without the running variants
-# here, a trail run would not count in the "running time" statistics.
+# Garmin "typeKey" -> OUR sport names.
 SPORT_MAP = {
     # --- Running ---
     "running": "running",
@@ -195,84 +191,150 @@ SPORT_MAP = {
 }
 
 
-def map_sport(garmin_type_key: str) -> str:
-    """Return the normalized sport, falling back to 'other' for unknown types."""
-    return SPORT_MAP.get((garmin_type_key or "").lower(), "other")
+@contextmanager
+def garmin_errors(athlete_id: int):
+    """Turns any Garmin/library failure inside the `with` block into a
+    ProviderError with a readable message. The ORDER of the except
+    clauses matters: the first one that matches wins."""
+    try:
+        yield
+    except ProviderError:
+        raise  # already one of ours (including RateLimitError): pass through
+    except GarminConnectTooManyRequestsError:
+        # CHANGED: the specific subclass, so the download loop can stop
+        # cleanly instead of failing on every remaining activity.
+        raise RateLimitError("Garmin is limiting requests.")
+    except (GarminConnectAuthenticationError, GarminConnectConnectionError) as e:
+        raise ProviderError(
+            f"Garmin refused the request ({e}). If the login expired, run: "
+            f"python -m app.garmin_login {athlete_id}"
+        )
+    except Exception as e:
+        logger.exception("Unexpected error while talking to Garmin")
+        raise ProviderError(f"Unexpected Garmin error: {e}")
 
 
 class GarminProvider(ActivityProvider):
     name = "garmin"
 
+    # NEW: be gentle with Garmin when downloading hundreds of details.
+    detail_pause_s = 1.0
+
+    def __init__(self, athlete_id: int):
+        super().__init__(athlete_id)
+        # NEW: the logged-in client, created at the first request and then
+        # REUSED. One provider object lives for a whole download, so we log
+        # in once instead of once per activity.
+        self._client: Garmin | None = None
+
+    # ---------- activity summaries ----------
+
     def fetch_activities(self, since: datetime | None = None) -> Iterable[ProviderActivity]:
         client = self._connect()
-
-        # Garmin filters by DATE (no time). For "only new" we ask from the
-        # day of the latest activity we have, then filter precisely below.
         start = since.date() if since else date(2000, 1, 1)
 
-        try:
+        with garmin_errors(self.athlete_id):
             raw_activities = client.get_activities_by_date(
                 start.isoformat(), date.today().isoformat()
             )
-        except GarminConnectTooManyRequestsError:
-            raise ProviderError("Garmin is limiting requests. Wait a while and retry.")
-        except (GarminConnectAuthenticationError, GarminConnectConnectionError) as e:
-            raise ProviderError(f"Garmin request failed: {e}")
-        except GarminConnectTooManyRequestsError:
-            raise ProviderError("Garmin is limiting requests. Wait a while and retry.")
-        except (GarminConnectAuthenticationError, GarminConnectConnectionError) as e:
-            raise ProviderError(f"Garmin request failed: {e}")
-        except Exception as e:  # NEW: anything unexpected from the library
-            # logger.exception prints the full traceback in the uvicorn terminal.
-            logger.exception("Unexpected error while downloading from Garmin")
-            raise ProviderError(f"Unexpected Garmin error: {e}")
 
         for item in raw_activities:
             activity = self._translate(item)
             if since is not None and activity.start_time <= since:
-                continue  # same-day activity we already have
+                continue
             yield activity
 
+    # ---------- details ----------
+
+    def fetch_activity_details(self, external_id: str, duration_s: int) -> ActivityDetails:
+        client = self._connect()
+        with garmin_errors(self.athlete_id):
+            raw = client.get_activity_details(external_id)
+        return self._translate_details(raw)
+
+    # ---------- internals ----------
+
     def _connect(self) -> Garmin:
-        """Log in using the saved token of this athlete (no password)."""
+        """Log in using the saved token (no password). Reused after the first call."""
+        if self._client is not None:
+            return self._client
+
         token_dir = token_dir_for(self.athlete_id)
         if not token_dir.exists():
-            # A clear message: this is what the user will read in the app.
             raise ProviderError(
                 f"Athlete {self.athlete_id} is not connected to Garmin. "
                 f"Run: python -m app.garmin_login {self.athlete_id}"
             )
-        try:
+        with garmin_errors(self.athlete_id):
             client = Garmin()
             client.login(tokenstore=str(token_dir))
+            self._client = client
             return client
-        except (GarminConnectAuthenticationError, GarminConnectConnectionError) as e:
-            raise ProviderError(
-                f"Garmin login failed ({e}). The token may have expired: run "
-                f"python -m app.garmin_login {self.athlete_id} again."
-            )
-        except Exception as e:
-            logger.exception("Unexpected error while logging in to Garmin")
-            raise ProviderError(f"Unexpected Garmin login error: {e}")
 
     @staticmethod
     def _translate(item: dict) -> ProviderActivity:
-        """Garmin's dictionary -> our common format."""
+        """Garmin's summary dictionary -> our common format."""
         type_key = item.get("activityType", {}).get("typeKey", "")
         distance = item.get("distance")
         avg_hr = item.get("averageHR")
 
         return ProviderActivity(
-            # Garmin ids are numbers; we store text (see the Activity model).
             external_id=str(item["activityId"]),
             name=item.get("activityName") or "Activity",
-            # Anything we don't know becomes "other" instead of failing.
             sport=SPORT_MAP.get(type_key, "other"),
-            # "2025-03-14 07:30:00": the LOCAL start time, as we store it.
             start_time=datetime.strptime(item["startTimeLocal"], "%Y-%m-%d %H:%M:%S"),
-            duration_s=int(round(item["duration"])),  # arrives as float seconds
-            # Garmin sends 0.0 for activities without distance (strength);
-            # we store None so the page shows "-" instead of "0.0 km".
+            duration_s=int(round(item["duration"])),
             distance_m=distance if distance else None,
             avg_hr=int(round(avg_hr)) if avg_hr else None,
+        )
+
+    @staticmethod
+    def _translate_details(raw: dict) -> ActivityDetails:
+        """Garmin's detail payload -> ActivityDetails.
+
+        metricDescriptors:     [{"metricsIndex": 0, "key": "directTimestamp"}, ...]
+        activityDetailMetrics: [{"metrics": [1700000000000, 128.0, ...]}, ...]
+        We build {key: position}, then read the values by position.
+        """
+        positions = {d["key"]: d["metricsIndex"] for d in raw.get("metricDescriptors") or []}
+        rows = [r["metrics"] for r in raw.get("activityDetailMetrics") or []]
+
+        if not rows or not positions:
+            # CHANGED: this is a VALID answer (a manual activity, or one
+            # recorded without sensors), not an error. We return an EMPTY
+            # series: it gets stored, so we never ask Garmin again.
+            return ActivityDetails([], [], [], [])
+
+        def column(key: str):
+            i = positions.get(key)
+            if i is None:
+                return None
+            return [row[i] if i < len(row) else None for row in rows]
+
+        timestamps = column("directTimestamp")  # milliseconds since 1970
+        if timestamps is None:
+            # Self-diagnosing error: if Garmin renames keys, you can read
+            # the real names here.
+            raise ProviderError(
+                "Garmin detail format not recognised (no 'directTimestamp'). "
+                f"Keys available: {sorted(positions)}"
+            )
+
+        keep = [i for i, t in enumerate(timestamps) if t is not None]
+        if not keep:
+            return ActivityDetails([], [], [], [])
+        start = timestamps[keep[0]]
+
+        def pick(key: str, convert):
+            col = column(key)
+            return [
+                convert(col[i]) if col is not None and col[i] is not None else None
+                for i in keep
+            ]
+
+        return ActivityDetails(
+            time_s=[round((timestamps[i] - start) / 1000) for i in keep],
+            heart_rate=pick("directHeartRate", lambda v: int(round(v))),
+            speed_ms=pick("directSpeed", float),
+            altitude_m=pick("directElevation", float),
         )

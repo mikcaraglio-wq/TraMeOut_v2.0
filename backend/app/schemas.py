@@ -69,8 +69,12 @@ class YearlyRunning(BaseModel):
     running_time_s: int
 
   
-class SyncResult(BaseModel):
-    """What the sync endpoint returns, to tell the user what happened."""
-    fetched: int   # activities the provider returned
-    added: int     # of those, how many were new
-    skipped: int   # of those, how many we already had
+class SyncStatus(BaseModel):
+    """Progress of an athlete's download (see services/download.py)."""
+    state: Literal["idle", "running", "done", "failed"]
+    phase: str
+    added: int
+    total: int
+    done: int
+    failed: int
+    message: str

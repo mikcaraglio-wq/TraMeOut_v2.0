@@ -1,9 +1,13 @@
 // Communication with the backend about downloading activities.
 import { request } from "./client";
 
-// mode:     "all" or "new"
-// provider: "garmin" or "fake"  (the names registered in the backend)
-export const syncAthlete = (athleteId, mode, provider) =>
+// Starts a background download and returns its (initial) status.
+// mode: "all" or "new"; provider: a name registered in the backend.
+export const startSync = (athleteId, mode, provider = "garmin") =>
   request(`/athletes/${athleteId}/sync?mode=${mode}&provider=${provider}`, {
     method: "POST",
   });
+
+// Current progress. The frontend calls it repeatedly ("polling").
+export const getSyncStatus = (athleteId) =>
+  request(`/athletes/${athleteId}/sync/status`);

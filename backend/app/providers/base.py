@@ -17,6 +17,15 @@ class ProviderError(Exception):
     an HTTP error; the provider itself knows nothing about HTTP."""
 
 
+class RateLimitError(ProviderError):
+    """The source asked us to slow down (HTTP 429 and similar).
+
+    It IS a ProviderError (the `(ProviderError)` means inheritance), so
+    code that catches ProviderError still catches it. Code that wants to
+    treat it specially, like the download loop, can catch it FIRST.
+    """
+
+
 @dataclass
 class ProviderActivity:
     """One activity, in OUR format, as produced by any provider.
@@ -50,8 +59,12 @@ class ActivityProvider(ABC):
 
     # Short identifier stored in Activity.source ("garmin", "fake"...).
     name: str
+    # Seconds to wait between two requests when downloading many details.
+    # Real providers set this to be gentle with the remote service;
+    # the fake one needs no pause.
+    detail_pause_s: float = 0.0
 
-    # NEW in 9b. This method MUST be indented inside the class.
+    # This method MUST be indented inside the class.
     # A provider is created FOR one athlete: Garmin needs the id to find
     # that athlete's saved login. Subclasses (FakeProvider, GarminProvider)
     # inherit it automatically, so they don't need their own __init__.
@@ -70,3 +83,9 @@ class ActivityProvider(ABC):
 
         Raise ProviderError if the source cannot be reached.
         """
+
+
+class ActivityDetails:
+	"""Abstract class: it defines WHAT an activity shpuld look like
+	"""
+	
