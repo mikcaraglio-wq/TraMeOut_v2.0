@@ -61,8 +61,16 @@ class AthleteStats(BaseModel):
     total_time_s: int
     running_time_s: int
     activity_count: int
-    
+
+  
 class YearlyRunning(BaseModel):
     """One bar of the chart: running time in one calendar year."""
     year: int
     running_time_s: int
+
+  
+class SyncResult(BaseModel):
+    """What the sync endpoint returns, to tell the user what happened."""
+    fetched: int   # activities the provider returned
+    added: int     # of those, how many were new
+    skipped: int   # of those, how many we already had
