@@ -1,11 +1,13 @@
 """Garmin Connect provider (unofficial `garminconnect` library).
 
-This file TRANSLATES Garmin's data into our common shapes; nothing else
-in the app knows anything about Garmin.
+This file DOWNLOADS from Garmin and translates activity summaries.
+Reading the recording itself is the job of parsers/garmin_json.py.
 
 Authentication: the password is never stored. A one-time login script
 (garmin_login.py) saves a session TOKEN in a folder per athlete.
 """
+import gzip
+import json
 import logging
 from contextlib import contextmanager
 from datetime import date, datetime
@@ -20,16 +22,17 @@ from garminconnect import (
 )
 
 from .base import (
-    ActivityDetails,
     ActivityProvider,
     ProviderActivity,
     ProviderError,
     RateLimitError,
+    RawRecording,
 )
 
 logger = logging.getLogger(__name__)
 
 # Tokens live in backend/garmin_tokens/athlete_<id>/
+# Path(__file__).parents[2]: providers/ -> app/ -> backend/
 TOKEN_ROOT = Path(__file__).resolve().parents[2] / "garmin_tokens"
 
 
@@ -38,7 +41,8 @@ def token_dir_for(athlete_id: int) -> Path:
     return TOKEN_ROOT / f"athlete_{athlete_id}"
 
 
-# Garmin "typeKey" -> OUR sport names.
+# Garmin "typeKey" -> OUR sport names. Without the running variants here,
+# a trail run would not count in the "running time" statistics.
 SPORT_MAP = {
     # --- Running ---
     "running": "running",
@@ -199,10 +203,10 @@ def garmin_errors(athlete_id: int):
     try:
         yield
     except ProviderError:
-        raise  # already one of ours (including RateLimitError): pass through
+        # Already one of ours (including RateLimitError): let it through.
+        # Without this, the generic `except Exception` below would wrap it.
+        raise
     except GarminConnectTooManyRequestsError:
-        # CHANGED: the specific subclass, so the download loop can stop
-        # cleanly instead of failing on every remaining activity.
         raise RateLimitError("Garmin is limiting requests.")
     except (GarminConnectAuthenticationError, GarminConnectConnectionError) as e:
         raise ProviderError(
@@ -210,6 +214,7 @@ def garmin_errors(athlete_id: int):
             f"python -m app.garmin_login {athlete_id}"
         )
     except Exception as e:
+        # logger.exception prints the full traceback in the uvicorn terminal.
         logger.exception("Unexpected error while talking to Garmin")
         raise ProviderError(f"Unexpected Garmin error: {e}")
 
@@ -217,20 +222,22 @@ def garmin_errors(athlete_id: int):
 class GarminProvider(ActivityProvider):
     name = "garmin"
 
-    # NEW: be gentle with Garmin when downloading hundreds of details.
+    # Be gentle with Garmin when downloading hundreds of recordings.
     detail_pause_s = 1.0
 
     def __init__(self, athlete_id: int):
         super().__init__(athlete_id)
-        # NEW: the logged-in client, created at the first request and then
-        # REUSED. One provider object lives for a whole download, so we log
-        # in once instead of once per activity.
+        # The logged-in client, created at the first request and REUSED:
+        # one login for a whole download, not one per activity.
         self._client: Garmin | None = None
 
     # ---------- activity summaries ----------
 
     def fetch_activities(self, since: datetime | None = None) -> Iterable[ProviderActivity]:
         client = self._connect()
+
+        # Garmin filters by DATE (no time). For "only new" we ask from the
+        # day of the latest activity we have, then filter precisely below.
         start = since.date() if since else date(2000, 1, 1)
 
         with garmin_errors(self.athlete_id):
@@ -241,16 +248,22 @@ class GarminProvider(ActivityProvider):
         for item in raw_activities:
             activity = self._translate(item)
             if since is not None and activity.start_time <= since:
-                continue
+                continue  # same-day activity we already have
             yield activity
 
-    # ---------- details ----------
+    # ---------- the recording ----------
 
-    def fetch_activity_details(self, external_id: str, duration_s: int) -> ActivityDetails:
+    def download_recording(self, external_id: str, duration_s: int) -> RawRecording:
         client = self._connect()
         with garmin_errors(self.athlete_id):
-            raw = client.get_activity_details(external_id)
-        return self._translate_details(raw)
+            # Garmin's "chart data": about 2000 points per activity, with
+            # every channel the device recorded.
+            payload = client.get_activity_details(external_id)
+
+        # Keep the response exactly as Garmin sent it, compressed: JSON with
+        # many repeated key names shrinks a lot with gzip.
+        text = json.dumps(payload).encode("utf-8")
+        return RawRecording(format="garmin_json_gz", data=gzip.compress(text))
 
     # ---------- internals ----------
 
@@ -279,62 +292,15 @@ class GarminProvider(ActivityProvider):
         avg_hr = item.get("averageHR")
 
         return ProviderActivity(
-            external_id=str(item["activityId"]),
+            external_id=str(item["activityId"]),  # number -> text
             name=item.get("activityName") or "Activity",
+            # Anything we don't know becomes "other" instead of failing.
             sport=SPORT_MAP.get(type_key, "other"),
+            # "2025-03-14 07:30:00": the LOCAL start time, as we store it.
             start_time=datetime.strptime(item["startTimeLocal"], "%Y-%m-%d %H:%M:%S"),
-            duration_s=int(round(item["duration"])),
+            duration_s=int(round(item["duration"])),  # arrives as float
+            # Garmin sends 0.0 for activities without distance (strength);
+            # we store None so the page shows "-" instead of "0.0 km".
             distance_m=distance if distance else None,
             avg_hr=int(round(avg_hr)) if avg_hr else None,
-        )
-
-    @staticmethod
-    def _translate_details(raw: dict) -> ActivityDetails:
-        """Garmin's detail payload -> ActivityDetails.
-
-        metricDescriptors:     [{"metricsIndex": 0, "key": "directTimestamp"}, ...]
-        activityDetailMetrics: [{"metrics": [1700000000000, 128.0, ...]}, ...]
-        We build {key: position}, then read the values by position.
-        """
-        positions = {d["key"]: d["metricsIndex"] for d in raw.get("metricDescriptors") or []}
-        rows = [r["metrics"] for r in raw.get("activityDetailMetrics") or []]
-
-        if not rows or not positions:
-            # CHANGED: this is a VALID answer (a manual activity, or one
-            # recorded without sensors), not an error. We return an EMPTY
-            # series: it gets stored, so we never ask Garmin again.
-            return ActivityDetails([], [], [], [])
-
-        def column(key: str):
-            i = positions.get(key)
-            if i is None:
-                return None
-            return [row[i] if i < len(row) else None for row in rows]
-
-        timestamps = column("directTimestamp")  # milliseconds since 1970
-        if timestamps is None:
-            # Self-diagnosing error: if Garmin renames keys, you can read
-            # the real names here.
-            raise ProviderError(
-                "Garmin detail format not recognised (no 'directTimestamp'). "
-                f"Keys available: {sorted(positions)}"
-            )
-
-        keep = [i for i, t in enumerate(timestamps) if t is not None]
-        if not keep:
-            return ActivityDetails([], [], [], [])
-        start = timestamps[keep[0]]
-
-        def pick(key: str, convert):
-            col = column(key)
-            return [
-                convert(col[i]) if col is not None and col[i] is not None else None
-                for i in keep
-            ]
-
-        return ActivityDetails(
-            time_s=[round((timestamps[i] - start) / 1000) for i in keep],
-            heart_rate=pick("directHeartRate", lambda v: int(round(v))),
-            speed_ms=pick("directSpeed", float),
-            altitude_m=pick("directElevation", float),
         )

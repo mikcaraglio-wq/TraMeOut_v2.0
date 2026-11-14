@@ -3,8 +3,8 @@ import { getSyncStatus, startSync } from "../api/sync";
 
 /**
  * Turns a status from the backend into { text, color } to display.
- * Returns null when there is nothing to say. Kept as a separate pure
- * function: it is just "data in, text out", no React.
+ * Returns null when there is nothing to say. A pure function: data in,
+ * text out, no React.
  */
 function describe(status) {
   if (status === null || status.state === "idle") return null;
@@ -34,7 +34,7 @@ function describe(status) {
  * The two download buttons of ONE athlete, plus the progress text.
  *
  * Each athlete gets its own SyncControls, with its own state, so downloads
- * of different athletes are independent (they use different Garmin accounts).
+ * of different athletes are independent (they use different accounts).
  *
  * Props:
  *  - athlete:  the athlete object (we only need its id)

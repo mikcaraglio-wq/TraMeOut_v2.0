@@ -1,4 +1,4 @@
-"""Tests of the Garmin -> our-format translation.
+"""Tests of the Garmin -> our-format translation of activity SUMMARIES.
 
 We test ONLY the translation of a sample dictionary. We never contact
 Garmin from tests: it would be slow, flaky and would use real accounts.
@@ -35,16 +35,12 @@ def test_basic_translation():
 
 def test_running_variants_count_as_running():
     for type_key in ["trail_running", "treadmill_running", "track_running"]:
-        a = GarminProvider._translate(
-            raw_activity(activityType={"typeKey": type_key})
-        )
+        a = GarminProvider._translate(raw_activity(activityType={"typeKey": type_key}))
         assert a.sport == "running", type_key
 
 
 def test_unknown_sport_becomes_other():
-    a = GarminProvider._translate(
-        raw_activity(activityType={"typeKey": "kite_surfing"})
-    )
+    a = GarminProvider._translate(raw_activity(activityType={"typeKey": "kite_surfing"}))
     assert a.sport == "other"
 
 

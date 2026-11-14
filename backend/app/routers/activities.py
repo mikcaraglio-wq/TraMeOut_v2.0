@@ -5,15 +5,21 @@ from sqlalchemy.orm import Session
 
 from .. import models, schemas
 from ..database import get_db
-
-# Reusing the helper from the athletes router.
+from ..providers import ProviderError
+from ..services import details as details_service
 from .athletes import get_athlete_or_404
 
-# No prefix here: this router serves two different URL families
-#   /athletes/{athlete_id}/activities   (the list, nested under an athlete)
-#   /activities/{activity_id}           (one activity, addressed directly)
-# so each route below writes its full path.
+# No prefix: this router serves several URL families, so each route
+# writes its full path.
 router = APIRouter(tags=["activities"])
+
+
+def get_activity_or_404(activity_id: int, db: Session) -> models.Activity:
+    """Fetch an activity or answer 404 (same idea as get_athlete_or_404)."""
+    activity = db.get(models.Activity, activity_id)
+    if activity is None:
+        raise HTTPException(status_code=404, detail="Activity not found")
+    return activity
 
 
 @router.get(
@@ -22,24 +28,35 @@ router = APIRouter(tags=["activities"])
 )
 def list_activities(athlete_id: int, db: Session = Depends(get_db)):
     """All activities of one athlete, most recent first."""
-    # Answers 404 if the athlete doesn't exist. Without this check, an
-    # unknown athlete would silently return an empty list, which hides bugs.
     get_athlete_or_404(athlete_id, db)
-
     query = (
         select(models.Activity)
         .where(models.Activity.athlete_id == athlete_id)
-        .order_by(models.Activity.start_time.desc())  # newest first
+        .order_by(models.Activity.start_time.desc())
     )
     return db.scalars(query).all()
 
 
-# NEW in step 6
 @router.get("/activities/{activity_id}", response_model=schemas.ActivityRead)
 def get_activity(activity_id: int, db: Session = Depends(get_db)):
-    """One activity, used by the detail page."""
-    # db.get() looks a row up by primary key and returns None if not found.
-    activity = db.get(models.Activity, activity_id)
-    if activity is None:
-        raise HTTPException(status_code=404, detail="Activity not found")
-    return activity
+    """One activity summary, used by the detail page."""
+    return get_activity_or_404(activity_id, db)
+
+
+@router.get(
+    "/activities/{activity_id}/details",
+    response_model=schemas.ActivityDetailRead,
+)
+def get_activity_details(activity_id: int, db: Session = Depends(get_db)):
+    """Time series (heart rate, speed, GPS, cadence...). If the recording
+    was not downloaded yet, the first call downloads it; later calls read
+    the stored copy. (A GET that fills a cache: the answer is the same
+    every time, so this is acceptable.)"""
+    activity = get_activity_or_404(activity_id, db)
+    try:
+        return details_service.get_activity_details(db, activity)
+    except details_service.DetailsNotAvailable as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ProviderError as e:
+        # 502: our server is fine, the server behind it failed.
+        raise HTTPException(status_code=502, detail=str(e))

@@ -1,5 +1,5 @@
-"""Background download: the activity list first, then the details of
-every activity that doesn't have them yet.
+"""Background download: the activity list first, then the recording of
+every activity that doesn't have one yet.
 
 Two ideas to keep in mind:
   - run_download() does the real work and takes everything it needs as
@@ -30,9 +30,9 @@ class DownloadStatus:
     state: str = "idle"   # "idle" | "running" | "done" | "failed"
     phase: str = ""       # "summaries" | "details"
     added: int = 0        # new activities found in the list
-    total: int = 0        # activities whose details we must download
-    done: int = 0         # details downloaded so far
-    failed: int = 0       # details that failed (will be retried next time)
+    total: int = 0        # activities whose recording we must download
+    done: int = 0         # recordings downloaded so far
+    failed: int = 0       # recordings that failed (retried next time)
     message: str = ""     # explanation: error, or "stopped early"...
 
 
@@ -95,7 +95,7 @@ def run_download(
         status.phase = "summaries"
         status.added = sync_athlete(db, athlete_id, provider, only_new)["added"]
 
-        # Phase 2: details of EVERY activity still missing them. This
+        # Phase 2: recordings of EVERY activity still missing one. This
         # includes activities from earlier, interrupted downloads, which
         # is what makes the whole process resumable.
         status.phase = "details"

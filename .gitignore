@@ -25,3 +25,6 @@ npm-debug.log*
 
 # Tokens
 garmin_tokens/
+
+# Database
+*.db

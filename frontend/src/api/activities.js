@@ -5,5 +5,9 @@ import { request } from "./client";
 export const getActivities = (athleteId) =>
   request(`/athletes/${athleteId}/activities`);
 
-// NEW: one activity, addressed directly by its own id.
+// One activity, addressed directly by its own id.
 export const getActivity = (id) => request(`/activities/${id}`);
+
+// Time series of one activity. Normally already downloaded; if not, the
+// FIRST call makes the backend download it, which can take a few seconds.
+export const getActivityDetails = (id) => request(`/activities/${id}/details`);

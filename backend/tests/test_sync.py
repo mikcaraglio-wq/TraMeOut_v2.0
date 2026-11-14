@@ -1,4 +1,4 @@
-"""Tests of the sync service, using FakeProvider (no network, no Garmin)."""
+"""Tests of the sync service (the activity list), using FakeProvider."""
 import pytest
 from sqlalchemy import func, select
 
@@ -77,6 +77,9 @@ class BrokenProvider(ActivityProvider):
     name = "broken"
 
     def fetch_activities(self, since=None):
+        raise ProviderError("Service unavailable")
+
+    def download_recording(self, external_id, duration_s):
         raise ProviderError("Service unavailable")
 
 

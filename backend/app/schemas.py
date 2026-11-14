@@ -2,13 +2,14 @@
 
 Why separate from models.py? Models = how data is STORED.
 Schemas = how data is EXCHANGED with the outside world.
-They are often similar, but not always (e.g. you never send a password back).
 """
 from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+
+# ---------- Athletes ----------
 
 class AthleteBase(BaseModel):
     """Fields shared by creation and reading."""
@@ -21,7 +22,7 @@ class AthleteBase(BaseModel):
 
 
 class AthleteCreate(AthleteBase):
-    """Body of POST /athletes. Identical to the base for now."""
+    """Body of POST /athletes and PUT /athletes/{id}."""
     pass
 
 
@@ -33,12 +34,11 @@ class AthleteRead(AthleteBase):
     model_config = ConfigDict(from_attributes=True)
 
 
-class ActivityRead(BaseModel):
-    """What the API returns for an activity.
+# ---------- Activities ----------
 
-    There is no ActivityCreate: activities are not created by the user
-    through a form, they are imported from providers (step 9).
-    """
+class ActivityRead(BaseModel):
+    """What the API returns for an activity summary. There is no
+    ActivityCreate: activities are imported from providers."""
     id: int
     athlete_id: int
     source: str
@@ -52,23 +52,38 @@ class ActivityRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-class AthleteStats(BaseModel):
-    """What GET /athletes/{id}/stats returns.
+class ActivityDetailRead(BaseModel):
+    """Time series of one activity. All lists have the same length;
+    None means "no reading" (or "this device has no such sensor")."""
+    time_s: list[int]
+    heart_rate: list[int | None]
+    speed_ms: list[float | None]
+    altitude_m: list[float | None]
+    distance_m: list[float | None]
+    latitude: list[float | None]
+    longitude: list[float | None]
+    cadence: list[int | None]
+    power: list[int | None]
+    temperature_c: list[int | None]
 
-    No `from_attributes` here: the service returns a plain dictionary,
-    and Pydantic can read dictionaries without any special setting.
-    """
+
+# ---------- Statistics ----------
+
+class AthleteStats(BaseModel):
+    """No `from_attributes`: the service returns a plain dictionary."""
     total_time_s: int
     running_time_s: int
     activity_count: int
 
-  
+
 class YearlyRunning(BaseModel):
     """One bar of the chart: running time in one calendar year."""
     year: int
     running_time_s: int
 
-  
+
+# ---------- Download progress ----------
+
 class SyncStatus(BaseModel):
     """Progress of an athlete's download (see services/download.py)."""
     state: Literal["idle", "running", "done", "failed"]

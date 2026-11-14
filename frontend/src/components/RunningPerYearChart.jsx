@@ -1,3 +1,4 @@
+// Recharts builds charts by COMPOSING small components, like Lego.
 import {
   Bar,
   BarChart,
@@ -29,11 +30,13 @@ export default function RunningPerYearChart({ athleteId }) {
   if (data.length === 0) return <p>No running activities yet.</p>;
 
   return (
-    // ResponsiveContainer needs a parent with an explicit height.
+    // ResponsiveContainer needs a parent with an explicit height, otherwise
+    // the chart collapses to 0 pixels and nothing appears.
     <div style={{ width: "100%", height: 300 }}>
       <ResponsiveContainer>
         <BarChart data={data}>
           <CartesianGrid strokeDasharray="3 3" />
+          {/* dataKey says WHICH field of each object to read. */}
           <XAxis dataKey="year" />
           <YAxis label={{ value: "Hours", angle: -90, position: "insideLeft" }} />
           {/* Tooltip: convert hours back to seconds and show "42h 15m". */}

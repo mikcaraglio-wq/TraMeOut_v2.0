@@ -1,8 +1,4 @@
-"""Tests of the statistics service (services/stats.py).
-
-Pattern of every test: ARRANGE (prepare data), ACT (call the code),
-ASSERT (check the result against a number computed BY HAND).
-"""
+"""Tests of the statistics service (services/stats.py)."""
 from datetime import datetime
 
 from app.services import stats

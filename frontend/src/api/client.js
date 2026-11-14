@@ -1,8 +1,4 @@
 // Shared low-level helpers for talking to the backend.
-//
-// In step 3 these lived inside athletes.js. Now that a second API file
-// (activities.js) needs them, we move them here instead of copying them.
-// Rule of thumb: the second time you need the same code, extract it.
 
 export const API_URL = "http://localhost:8000";
 
@@ -10,12 +6,13 @@ export const API_URL = "http://localhost:8000";
 // Throws an Error if the server answers with a failure status.
 export async function request(path, options = {}) {
   const response = await fetch(`${API_URL}${path}`, options);
+
   if (!response.ok) {
     // Default message, used if the server sends nothing readable.
     let message = `Request failed (${response.status})`;
     try {
-      // FastAPI errors look like {"detail": "some text"}. Our ProviderError
-      // messages (e.g. "not connected to Garmin, run python -m ...") arrive here.
+      // FastAPI errors look like {"detail": "some text"}. Our own messages
+      // (e.g. "Athlete 2 is not connected to Garmin. Run: ...") arrive here.
       const body = await response.json();
       if (typeof body.detail === "string") message = body.detail;
     } catch {
@@ -23,6 +20,8 @@ export async function request(path, options = {}) {
     }
     throw new Error(message);
   }
+
+  // DELETE answers 204 with no body, so there is no JSON to parse.
   if (response.status === 204) return null;
   return response.json();
 }

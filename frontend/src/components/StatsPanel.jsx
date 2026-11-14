@@ -3,9 +3,8 @@ import { useFetch } from "../hooks/useFetch";
 import { formatDuration } from "../utils/format";
 
 /**
- * Shows the collected statistics of one athlete.
- * Compare with the step 7 version: all the loading code is now one line.
- * The component only describes WHAT to show.
+ * Shows the collected statistics of one athlete. All the loading code is
+ * one line now: the component only describes WHAT to show.
  */
 export default function StatsPanel({ athleteId }) {
   const { data: stats, error, loading } = useFetch(
@@ -17,6 +16,8 @@ export default function StatsPanel({ athleteId }) {
   if (loading) return <p>Loading statistics...</p>;
 
   return (
+    // A <dl> is the HTML element for "label: value" pairs; the CSS grid
+    // puts labels in a left column and values in a right column.
     <dl
       style={{
         display: "grid",

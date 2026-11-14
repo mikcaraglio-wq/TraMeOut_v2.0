@@ -1,11 +1,19 @@
 """A provider that invents activities. Used to build and test the whole
-sync flow without a real account. Delete it (or keep it for tests) once
-the Garmin provider works."""
+flow without a real account, and in the automated tests."""
+import json
+import math
 import random
+from dataclasses import asdict
 from datetime import datetime, timedelta
 from typing import Iterable
 
-from .base import ActivityProvider, ProviderActivity
+from .base import (
+    ActivityDetails,
+    ActivityProvider,
+    ProviderActivity,
+    RawRecording,
+    make_details,
+)
 
 # One activity every 2 days over the last year.
 DAYS_BACK = 365
@@ -19,6 +27,10 @@ KINDS = [
     ("Strength session", "strength", None),
 ]
 
+# About 1000 samples per fake recording: small, so that tests importing
+# hundreds of activities stay fast.
+MAX_POINTS = 1000
+
 
 class FakeProvider(ActivityProvider):
     name = "fake"
@@ -29,10 +41,8 @@ class FakeProvider(ActivityProvider):
         for days_ago in range(DAYS_BACK, -1, -STEP_DAYS):
             day = (now - timedelta(days=days_ago)).date()
 
-            # A random generator seeded with the DATE: the same day always
-            # produces the same activity, on every call. That is essential:
-            # real providers return the same activity with the same id each
-            # time, and the sync logic relies on it.
+            # Seeded with the DATE: the same day always produces the same
+            # activity, on every call (real providers behave like that).
             rng = random.Random(day.toordinal())
 
             title, sport, speed = rng.choice(KINDS)
@@ -40,16 +50,13 @@ class FakeProvider(ActivityProvider):
                              rng.randint(6, 19), rng.randint(0, 59))
             duration = rng.randint(1800, 5400)
 
-            # Skip activities in the future (e.g. today at 18:00 when it is 10:00).
             if start > now:
                 continue
-            # The "only new" filter: a real provider would pass `since`
-            # to the remote service so it never sends the old ones.
             if since is not None and start <= since:
                 continue
 
             yield ProviderActivity(
-                external_id=f"fake-{day:%Y%m%d}",  # stable, unique per day
+                external_id=f"fake-{day:%Y%m%d}",
                 name=f"{title} {start:%d %b %Y}",
                 sport=sport,
                 start_time=start,
@@ -57,3 +64,51 @@ class FakeProvider(ActivityProvider):
                 distance_m=round(rng.uniform(*speed) * duration, 1) if speed else None,
                 avg_hr=rng.randint(110, 170),
             )
+
+    def download_recording(self, external_id: str, duration_s: int) -> RawRecording:
+        # The "recording" of the fake source is just JSON text. It goes
+        # through the SAME pipeline as a real one: stored as bytes, then
+        # read by a parser (parsers/fake_json.py).
+        details = self._generate(external_id, duration_s)
+        data = json.dumps(asdict(details)).encode("utf-8")
+        return RawRecording(format="fake_json", data=data)
+
+    @staticmethod
+    def _generate(external_id: str, duration_s: int) -> ActivityDetails:
+        # Seeded with the activity id: the same activity always gives
+        # the same curves.
+        rng = random.Random(external_id)
+
+        step = max(5, duration_s // MAX_POINTS)
+        times = list(range(0, duration_s, step))
+
+        heart_rate, speed, altitude, distance = [], [], [], []
+        latitude, longitude, cadence = [], [], []
+        height, covered, lat, lon = 100.0, 0.0, 45.0, 9.0
+        for t in times:
+            progress = t / duration_s  # 0.0 at the start, 1.0 at the end
+            v = round(3.0 + 0.5 * math.sin(t / 300) + rng.uniform(-0.3, 0.3), 2)
+            heart_rate.append(int(120 + 40 * progress + rng.uniform(-4, 4)))
+            speed.append(v)
+            height += rng.uniform(-1, 1)
+            altitude.append(round(height, 1))
+            covered += v * step
+            distance.append(round(covered, 1))
+            lat += rng.uniform(-0.00002, 0.00004)
+            lon += rng.uniform(-0.00002, 0.00004)
+            latitude.append(round(lat, 6))
+            longitude.append(round(lon, 6))
+            cadence.append(int(80 + rng.uniform(-4, 4)))
+
+        # `power` and `temperature_c` are not given: make_details fills
+        # them with None (this fake watch has no such sensors).
+        return make_details(
+            times,
+            heart_rate=heart_rate,
+            speed_ms=speed,
+            altitude_m=altitude,
+            distance_m=distance,
+            latitude=latitude,
+            longitude=longitude,
+            cadence=cadence,
+        )

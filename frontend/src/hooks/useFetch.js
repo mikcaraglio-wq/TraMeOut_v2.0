@@ -5,19 +5,17 @@ import { useEffect, useState } from "react";
  * It replaces the same ~20 lines that were copied into five components:
  * state for data and error, an effect, and the "outdated answer" guard.
  *
+ * A HOOK is a function whose name starts with `use` and that can call
+ * other hooks. It is how React reuses BEHAVIOUR, just as components
+ * reuse APPEARANCE.
+ *
  * Usage:
  *   const { data, error, loading } = useFetch(() => getAthlete(id), [id]);
  *
- * Parameters:
- *  - fetcher: a function that STARTS the request and returns a promise.
- *             (We pass a function, not a promise, so we decide when it runs.)
- *  - deps:    when any value in this array changes, the data is reloaded.
- *             Same meaning as the dependency array of useEffect.
- *
- * Returns:
- *  - data:    null until loaded, then the result
- *  - error:   null, or the error message
- *  - loading: true while waiting
+ *  - fetcher: a function that STARTS the request and returns a promise
+ *             (we pass a function so that we decide when it runs)
+ *  - deps:    when any value in this array changes, the data is reloaded
+ *             (same meaning as the dependency array of useEffect)
  */
 export function useFetch(fetcher, deps) {
   const [data, setData] = useState(null);
@@ -25,7 +23,7 @@ export function useFetch(fetcher, deps) {
 
   useEffect(() => {
     // Ignore answers that arrive after the component changed its mind
-    // (new id) or disappeared. See AthletePage in step 4.
+    // (new id) or disappeared.
     let outdated = false;
 
     setData(null); // show "loading" again when the deps change

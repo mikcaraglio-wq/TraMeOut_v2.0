@@ -1,9 +1,8 @@
 """The contract every data source (Garmin, Suunto, Polar...) must follow.
 
-The idea: each provider speaks its own language (field names, sport names,
-units). Its only job is to TRANSLATE that into the common shape below.
-Everything else in the app (sync service, database, API, frontend)
-only knows this common shape.
+Each provider speaks its own language. Its job is to DOWNLOAD data and
+translate activity summaries into the common shapes below. Everything else
+in the app only knows these common shapes.
 """
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -12,35 +11,27 @@ from typing import Iterable
 
 
 class ProviderError(Exception):
-    """Raised by a provider when something goes wrong with the source
-    (wrong password, service unreachable...). The router turns it into
-    an HTTP error; the provider itself knows nothing about HTTP."""
+    """Something went wrong with the source or with its data (wrong
+    password, service unreachable, unreadable recording...). The router
+    turns it into an HTTP error; the provider knows nothing about HTTP."""
 
 
 class RateLimitError(ProviderError):
     """The source asked us to slow down (HTTP 429 and similar).
 
-    It IS a ProviderError (the `(ProviderError)` means inheritance), so
-    code that catches ProviderError still catches it. Code that wants to
-    treat it specially, like the download loop, can catch it FIRST.
+    It IS a ProviderError (inheritance), so code catching ProviderError
+    still catches it; the download loop catches it FIRST to stop cleanly.
     """
 
 
 @dataclass
 class ProviderActivity:
-    """One activity, in OUR format, as produced by any provider.
+    """One activity SUMMARY, in OUR format, as produced by any provider.
 
-    A dataclass is a class made only to hold data: Python writes
-    __init__ for us. The field names are the same as the Activity
-    columns in models.py on purpose (see sync service).
-
-    Rules every provider must respect:
       - external_id: the id in the original system, as text, stable
-        over time (this is what lets us recognise it next time)
       - sport: OUR vocabulary: "running", "cycling", "swimming",
-        "strength" or "other". Garmin's "trail_running" or
-        "treadmill_running" must be translated to "running" here.
-      - start_time: local time of the activity, without timezone
+        "strength" or "other"
+      - start_time: local time, without timezone
       - duration_s in seconds, distance_m in meters
     """
     external_id: str
@@ -52,40 +43,108 @@ class ProviderActivity:
     avg_hr: int | None = None
 
 
+@dataclass
+class RawRecording:
+    """The recording of an activity, exactly as the source gave it.
+
+    format: tells which parser can read `data`
+            ("garmin_json_gz" = Garmin's chart data, gzip-compressed JSON;
+             "fake_json" = used by the fake provider and the tests)
+    data:   the bytes, untouched. We store them as they are, forever.
+    """
+    format: str
+    data: bytes
+
+
+# The measurements we extract from a recording. ONE list of names, so a
+# channel is never forgotten in one place.
+CHANNELS = (
+    "heart_rate",      # bpm
+    "speed_ms",        # meters per second
+    "altitude_m",      # meters
+    "distance_m",      # meters since the start
+    "latitude",        # degrees
+    "longitude",       # degrees
+    "cadence",         # as recorded by the device
+    "power",           # watts
+    "temperature_c",   # degrees Celsius
+)
+
+
+@dataclass
+class ActivityDetails:
+    """The time series of ONE activity ("derived" data).
+
+    "Columnar" layout: one list per measurement, all the SAME length.
+    Index i of every list describes the same instant:
+        time_s[i]  seconds since the start of the activity
+    Any other value is None where the device had no reading, and a whole
+    channel is a list of None when the device doesn't have that sensor.
+    Build it with make_details(), which guarantees equal lengths.
+    """
+    time_s: list[int]
+    heart_rate: list[int | None]
+    speed_ms: list[float | None]
+    altitude_m: list[float | None]
+    distance_m: list[float | None]
+    latitude: list[float | None]
+    longitude: list[float | None]
+    cadence: list[int | None]
+    power: list[int | None]
+    temperature_c: list[int | None]
+
+
+def make_details(time_s: list[int], **channels) -> ActivityDetails:
+    """Build an ActivityDetails, filling the channels you don't provide
+    with None, and checking that every list has the same length.
+
+        make_details([0, 1, 2], heart_rate=[120, 121, 123])
+    """
+    unknown = set(channels) - set(CHANNELS)
+    if unknown:
+        raise ValueError(f"Unknown channels: {sorted(unknown)}")
+
+    n = len(time_s)
+    columns = {}
+    for name in CHANNELS:
+        values = channels.get(name)
+        if values is None:
+            values = [None] * n
+        if len(values) != n:
+            raise ValueError(f"Channel '{name}' has {len(values)} values, expected {n}")
+        columns[name] = values
+    return ActivityDetails(time_s=time_s, **columns)
+
+
 class ActivityProvider(ABC):
-    """Abstract class: it defines WHAT a provider must do, not HOW.
-    You cannot create an instance of it directly; only of subclasses
-    that implement all the @abstractmethod methods."""
+    """Abstract class: it defines WHAT a provider must do, not HOW."""
 
     # Short identifier stored in Activity.source ("garmin", "fake"...).
     name: str
-    # Seconds to wait between two requests when downloading many details.
-    # Real providers set this to be gentle with the remote service;
-    # the fake one needs no pause.
+
+    # Seconds to wait between two downloads when fetching many recordings.
     detail_pause_s: float = 0.0
 
-    # This method MUST be indented inside the class.
-    # A provider is created FOR one athlete: Garmin needs the id to find
-    # that athlete's saved login. Subclasses (FakeProvider, GarminProvider)
-    # inherit it automatically, so they don't need their own __init__.
-    # Without it, Python says "GarminProvider() takes no arguments",
-    # because a class with no __init__ cannot receive any.
+    # A provider is created FOR one athlete.
     def __init__(self, athlete_id: int):
         self.athlete_id = athlete_id
 
     @abstractmethod
     def fetch_activities(self, since: datetime | None = None) -> Iterable[ProviderActivity]:
-        """Return the athlete's activities.
+        """Return the athlete's activities (summaries).
 
         since=None  -> everything available
         since=date  -> only activities that started AFTER that moment
-                       (this is what makes "download only new" cheap)
-
         Raise ProviderError if the source cannot be reached.
         """
 
+    @abstractmethod
+    def download_recording(self, external_id: str, duration_s: int) -> RawRecording:
+        """Download the recording of ONE activity, untouched.
 
-class ActivityDetails:
-	"""Abstract class: it defines WHAT an activity shpuld look like
-	"""
-	
+        external_id: the id the provider gave us in fetch_activities.
+        duration_s:  the activity duration. Real providers don't need it;
+                     the fake one uses it to invent data of the right length.
+        Raise ProviderError if it cannot be obtained (RateLimitError if
+        the source asks us to slow down).
+        """

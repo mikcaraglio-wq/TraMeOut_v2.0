@@ -1,8 +1,6 @@
 // Functions that turn raw data (seconds, meters, ISO dates) into text
 // meant for humans. Pure functions: same input, same output, no React.
-//
-// The database stores raw units; formatting happens only at the last
-// moment, when displaying. Statistics in step 7 will reuse these.
+// The database stores raw units; formatting happens only at the last moment.
 
 /** 4980 -> "1h 23m",  1500 -> "25 min" */
 export function formatDuration(seconds) {
@@ -24,8 +22,8 @@ export function formatDistance(meters) {
 
 /** "2025-03-14T07:30:00" -> "14 Mar 2025, 07:30" (depends on browser language) */
 export function formatDateTime(isoString) {
-  // The backend sends the time without timezone, and JavaScript then reads
-  // it as local time, which is exactly what we want here.
+  // The backend sends the time without timezone, and JavaScript reads it
+  // as local time, which is exactly what we want here.
   return new Date(isoString).toLocaleString(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
@@ -37,16 +35,13 @@ export function capitalize(text) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-
 /**
  * Average pace of a run, in minutes per km.
  * 1800 s over 6000 m -> "5:00 /km".   No distance -> "-".
- *
- * Pace is the INVERSE of speed: how long one km takes, rather than
- * how many km you cover per hour. Runners think in pace, cyclists in speed.
+ * Pace is the INVERSE of speed: how long one km takes.
  */
 export function formatPace(durationSeconds, distanceMeters) {
-  if (!distanceMeters) return "-"; // covers both null and 0 (avoids dividing by zero)
+  if (!distanceMeters) return "-"; // covers null and 0 (avoids dividing by zero)
 
   const secondsPerKm = durationSeconds / (distanceMeters / 1000);
   let minutes = Math.floor(secondsPerKm / 60);
@@ -58,4 +53,15 @@ export function formatPace(durationSeconds, distanceMeters) {
     seconds = 0;
   }
   return `${minutes}:${String(seconds).padStart(2, "0")} /km`;
+}
+
+/** 5.05 (minutes per km as a decimal number) -> "5:03" */
+export function formatPaceValue(minutesPerKm) {
+  let minutes = Math.floor(minutesPerKm);
+  let seconds = Math.round((minutesPerKm - minutes) * 60);
+  if (seconds === 60) {
+    minutes += 1;
+    seconds = 0;
+  }
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }

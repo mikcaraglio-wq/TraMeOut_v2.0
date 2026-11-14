@@ -5,6 +5,8 @@ import AthleteForm from "../components/AthleteForm";
 import SyncControls from "../components/SyncControls";
 
 export default function HomePage() {
+  // `athletes` is the list shown on screen; `error` is a message or null.
+  // When a setter is called, React redraws the page.
   const [athletes, setAthletes] = useState([]);
   const [error, setError] = useState(null);
 
@@ -22,22 +24,26 @@ export default function HomePage() {
 
   useEffect(() => {
     loadAthletes();
-    // Edits happen in other tabs: refresh the list when this tab regains focus.
+    // The edit and athlete pages open in OTHER tabs. When you come back to
+    // this tab the browser fires a "focus" event: we use it to refresh the
+    // list, so changes made elsewhere show up without pressing F5.
     window.addEventListener("focus", loadAthletes);
+    // Cleanup: stop listening when this page disappears.
     return () => window.removeEventListener("focus", loadAthletes);
-  }, []);
+  }, []); // [] = run only once, at the beginning
 
   async function handleCreate(data) {
     try {
       await createAthlete(data);
       setError(null);
-      loadAthletes();
+      loadAthletes(); // refresh the list to include the new athlete
     } catch (e) {
       setError(e.message);
     }
   }
 
   async function handleDelete(athlete) {
+    // window.confirm shows a native yes/no dialog and returns true/false.
     if (!window.confirm(`Delete ${athlete.name}? This cannot be undone.`)) {
       return;
     }
@@ -53,6 +59,8 @@ export default function HomePage() {
     <div style={{ maxWidth: 800, margin: "0 auto", padding: 20 }}>
       <h1>My athletes</h1>
 
+      {/* `value` + `onChange` make this a "controlled" input: the React
+          state is the single source of truth. */}
       <p>
         Download from:{" "}
         <select value={provider} onChange={(e) => setProvider(e.target.value)}>
@@ -61,11 +69,15 @@ export default function HomePage() {
         </select>
       </p>
 
+      {/* `cond && <jsx>`: drawn only when the condition is true. */}
       {error && <p style={{ color: "red" }}>{error}</p>}
 
       <ul style={{ listStyle: "none", padding: 0 }}>
+        {/* .map() turns each athlete into a <li>. React needs a unique
+            `key` on each item to track them when the list changes. */}
         {athletes.map((a) => (
           <li key={a.id} style={{ marginBottom: 16 }}>
+            {/* target="_blank" opens a new tab. */}
             <Link to={`/athletes/${a.id}`} target="_blank" rel="noopener noreferrer">
               <strong>{a.name}</strong>
             </Link>{" "}

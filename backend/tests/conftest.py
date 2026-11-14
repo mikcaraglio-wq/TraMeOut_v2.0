@@ -1,4 +1,8 @@
-"""Shared test setup. pytest loads this file automatically."""
+"""Shared test setup. pytest loads this file automatically.
+
+A "fixture" is a function that prepares something a test needs. A test
+asks for it simply by naming it as a parameter: `def test_x(db): ...`
+"""
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -6,6 +10,8 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.database import Base, get_db, get_session_factory
+# Importing app.main also runs create_all on the REAL database file, which
+# only creates missing tables. Harmless, but good to know.
 from app.main import app
 from app.services import download
 
@@ -23,6 +29,8 @@ def clean_download_registry():
 @pytest.fixture
 def db():
     """A brand-new, empty, in-memory database for ONE test."""
+    # "sqlite://" (no file name) = in memory. StaticPool makes every
+    # connection share the same in-memory database.
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -31,9 +39,9 @@ def db():
     Base.metadata.create_all(engine)
     session = sessionmaker(bind=engine, autoflush=False)()
     try:
-        yield session
+        yield session  # the test runs here
     finally:
-        session.close()
+        session.close()  # cleanup, even if the test failed
         engine.dispose()
 
 
@@ -44,11 +52,12 @@ def client(db):
     def override_get_db():
         yield db
 
+    # Whenever an endpoint asks for get_db, give it the test database.
     app.dependency_overrides[get_db] = override_get_db
     # The background job would normally open a session on the REAL database.
-    # In tests it must use the test database instead: the "factory" is a
-    # function returning our session (a function returning a function).
+    # In tests it must use the test one: the "factory" is a function that
+    # returns our session (a function returning a function).
     app.dependency_overrides[get_session_factory] = lambda: (lambda: db)
     with TestClient(app) as test_client:
         yield test_client
-    app.dependency_overrides.clear()
+    app.dependency_overrides.clear()  # leave the app as we found it

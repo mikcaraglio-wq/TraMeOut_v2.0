@@ -36,10 +36,12 @@ export default function ActivityList({ athleteId }) {
       </thead>
       <tbody>
         {activities.map((a) => (
+          // `key` must be unique among siblings: the database id is perfect.
           <tr key={a.id} style={{ borderBottom: "1px solid #eee" }}>
             <td>{formatDateTime(a.start_time)}</td>
             <td>
-              {/* Opens the detail page in a new tab. */}
+              {/* Opens the detail page in a new tab. rel="noopener noreferrer"
+                  stops the new page from controlling this one (security). */}
               <Link
                 to={`/activities/${a.id}`}
                 target="_blank"
@@ -51,6 +53,7 @@ export default function ActivityList({ athleteId }) {
             <td>{capitalize(a.sport)}</td>
             <td>{formatDuration(a.duration_s)}</td>
             <td>{formatDistance(a.distance_m)}</td>
+            {/* avg_hr is optional: show "-" when missing */}
             <td>{a.avg_hr ?? "-"}</td>
           </tr>
         ))}

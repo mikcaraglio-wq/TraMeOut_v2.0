@@ -28,7 +28,7 @@ def start_sync(
     db: Session = Depends(get_db),
     session_factory=Depends(get_session_factory),
 ):
-    """Start downloading activities and their details in the background."""
+    """Start downloading activities and their recordings in the background."""
     get_athlete_or_404(athlete_id, db)
 
     # Validate everything we CAN validate before starting.
@@ -41,7 +41,9 @@ def start_sync(
         status = download_service.begin(athlete_id)
     except download_service.AlreadyRunning:
         # 409 Conflict: the request is fine, but clashes with the current state.
-        raise HTTPException(status_code=409, detail="A download is already running for this athlete.")
+        raise HTTPException(
+            status_code=409, detail="A download is already running for this athlete."
+        )
 
     # BackgroundTasks runs this function AFTER the response has been sent,
     # so the browser gets its answer immediately.

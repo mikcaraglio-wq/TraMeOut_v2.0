@@ -1,7 +1,15 @@
 """Database tables. One class = one table, one attribute = one column."""
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, String, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    Date,
+    DateTime,
+    ForeignKey,
+    LargeBinary,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -15,21 +23,13 @@ class Athlete(Base):
     sex: Mapped[str] = mapped_column(String(1))  # "M" or "F"
     birth_date: Mapped[date] = mapped_column(Date)
 
-    # Heart-rate values in bpm. Optional (nullable) because you may not
-    # know them yet when you create the athlete.
+    # Heart-rate values in bpm. Optional (nullable).
     max_hr: Mapped[int | None] = mapped_column(default=None)
     anaerobic_threshold_hr: Mapped[int | None] = mapped_column(default=None)
     aerobic_threshold_hr: Mapped[int | None] = mapped_column(default=None)
 
-    # NEW: a "relationship" is NOT a column. It is a Python-side shortcut:
-    # `athlete.activities` gives the list of this athlete's Activity objects.
-    #
-    # cascade="all, delete-orphan" means: when an athlete is deleted,
-    # all their activities are deleted too (otherwise we'd be left with
-    # activities belonging to nobody).
-    #
-    # The quotes around "Activity" are needed because that class is
-    # defined further down in this file.
+    # `athlete.activities`: this athlete's Activity objects. Deleting an
+    # athlete deletes their activities too (cascade).
     activities: Mapped[list["Activity"]] = relationship(
         back_populates="athlete", cascade="all, delete-orphan"
     )
@@ -38,36 +38,78 @@ class Athlete(Base):
 class Activity(Base):
     __tablename__ = "activities"
 
-    # A table-level rule: the same (athlete, source, external_id) cannot
-    # appear twice. This protects us from importing the same Garmin
-    # activity two times. For manual/test activities external_id is NULL,
-    # and SQL allows many NULLs in a unique constraint, so they don't clash.
+    # The same (athlete, source, external_id) cannot appear twice. This
+    # protects us from importing the same activity two times. NULL external
+    # ids (manual/test activities) never clash.
     __table_args__ = (
         UniqueConstraint("athlete_id", "source", "external_id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
-    # Foreign key: this column holds the id of a row in the athletes table.
-    # index=True makes lookups "all activities of athlete X" fast.
+    # Foreign key to athletes.id. index=True makes "all activities of
+    # athlete X" fast.
     athlete_id: Mapped[int] = mapped_column(ForeignKey("athletes.id"), index=True)
 
-    # Where the activity comes from: "garmin", "suunto", "seed"...
+    # Where the activity comes from: "garmin", "suunto", "fake"...
     source: Mapped[str] = mapped_column(String(20))
-    # The activity's id in the original system (stored as text because
-    # different providers use different formats). NULL for manual data.
+    # The id in the original system (text, because providers differ).
     external_id: Mapped[str | None] = mapped_column(String(50), default=None)
 
     name: Mapped[str] = mapped_column(String(200))
     sport: Mapped[str] = mapped_column(String(30))  # "running", "cycling"...
 
-    # Index on start_time because we always sort and filter by it.
-    # Stored without timezone, as the local time of the activity.
+    # Local time of the activity, without timezone. Indexed: we always
+    # sort and filter by it.
     start_time: Mapped[datetime] = mapped_column(DateTime, index=True)
 
-    duration_s: Mapped[int] = mapped_column()           # seconds
+    duration_s: Mapped[int] = mapped_column()                       # seconds
     distance_m: Mapped[float | None] = mapped_column(default=None)  # meters
     avg_hr: Mapped[int | None] = mapped_column(default=None)        # bpm
 
-    # The other side of the relationship: `activity.athlete`.
     athlete: Mapped["Athlete"] = relationship(back_populates="activities")
+
+    # The derived time series and the raw recording they come from. Both
+    # are None until downloaded. Deleting an activity deletes them, and
+    # deleting an athlete deletes the activities, so the whole chain is
+    # cleaned up automatically.
+    detail: Mapped["ActivityDetail | None"] = relationship(
+        back_populates="activity", cascade="all, delete-orphan"
+    )
+    raw: Mapped["ActivityRaw | None"] = relationship(
+        back_populates="activity", cascade="all, delete-orphan"
+    )
+
+
+class ActivityRaw(Base):
+    """The recording of an activity EXACTLY as the source gave it.
+
+    This is the source of truth. It lives in its own table, so queries on
+    activities never load these blobs unless asked. Everything in
+    ActivityDetail can be rebuilt from this table.
+    """
+    __tablename__ = "activity_raw"
+
+    activity_id: Mapped[int] = mapped_column(
+        ForeignKey("activities.id"), primary_key=True
+    )
+    # Which parser can read `data` ("garmin_json_gz", "fake_json"...).
+    format: Mapped[str] = mapped_column(String(20))
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+
+    activity: Mapped["Activity"] = relationship(back_populates="raw")
+
+
+class ActivityDetail(Base):
+    """DERIVED data: the clean time series of ONE activity, stored as a
+    JSON document (time_s plus one list per channel, see ActivityDetails
+    in providers/base.py). Can be regenerated from ActivityRaw.
+    """
+    __tablename__ = "activity_details"
+
+    activity_id: Mapped[int] = mapped_column(
+        ForeignKey("activities.id"), primary_key=True
+    )
+    samples: Mapped[dict] = mapped_column(JSON)
+
+    activity: Mapped["Activity"] = relationship(back_populates="detail")

@@ -21,7 +21,7 @@ def run(db, athlete, provider):
     return status
 
 
-def test_download_gets_activities_and_all_details(db):
+def test_download_gets_activities_and_all_recordings(db):
     athlete = make_athlete(db)
     status = run(db, athlete, FakeProvider(athlete.id))
 
@@ -29,6 +29,7 @@ def test_download_gets_activities_and_all_details(db):
     assert status.added > 0
     assert status.total == status.done == status.added
     assert count(db, models.ActivityDetail) == count(db, models.Activity)
+    assert count(db, models.ActivityRaw) == count(db, models.Activity)
 
 
 def test_second_download_has_nothing_to_do(db):
@@ -38,7 +39,7 @@ def test_second_download_has_nothing_to_do(db):
     status = run(db, athlete, FakeProvider(athlete.id))
 
     assert status.added == 0
-    assert status.total == 0  # no activity is missing details
+    assert status.total == 0  # no activity is missing its recording
 
 
 class LimitedProvider(FakeProvider):
@@ -49,11 +50,11 @@ class LimitedProvider(FakeProvider):
         self.allowed = allowed
         self.calls = 0
 
-    def fetch_activity_details(self, external_id, duration_s):
+    def download_recording(self, external_id, duration_s):
         if self.calls >= self.allowed:
             raise RateLimitError("Too many requests.")
         self.calls += 1
-        return super().fetch_activity_details(external_id, duration_s)
+        return super().download_recording(external_id, duration_s)
 
 
 def test_rate_limit_stops_cleanly_and_next_run_resumes(db):
@@ -77,10 +78,10 @@ class OneBadActivityProvider(FakeProvider):
 
     bad_id = None
 
-    def fetch_activity_details(self, external_id, duration_s):
+    def download_recording(self, external_id, duration_s):
         if external_id == self.bad_id:
             raise ProviderError("corrupt recording")
-        return super().fetch_activity_details(external_id, duration_s)
+        return super().download_recording(external_id, duration_s)
 
 
 def test_one_failing_activity_does_not_stop_the_others(db):
