@@ -31,7 +31,6 @@ export default function AthletePage() {
   //  - error:   null if all is fine, otherwise a message to display
   // "Loading" is not a separate state: it is simply "athlete is null
   // and there is no error yet".
-  const [athlete, setAthlete] = useState(null);
   const { data: athlete, error } = useFetch(() => getAthlete(id), [id]);
 
   // A second, separate effect: put the athlete's name in the browser tab
