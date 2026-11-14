@@ -29,7 +29,7 @@ def sync_athlete(
     get_athlete_or_404(athlete_id, db)
 
     try:
-        source = get_provider(provider)
+        source = get_provider(provider, athlete_id)
     except ValueError as e:
         # Unknown provider name: the client asked for something invalid.
         raise HTTPException(status_code=400, detail=str(e))

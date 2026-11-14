@@ -22,3 +22,6 @@ npm-debug.log*
 !.vscode/extensions.json
 .idea/
 .DS_Store
+
+# Tokens
+garmin_tokens/

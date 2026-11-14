@@ -11,9 +11,18 @@ export const API_URL = "http://localhost:8000";
 export async function request(path, options = {}) {
   const response = await fetch(`${API_URL}${path}`, options);
   if (!response.ok) {
-    throw new Error(`Request failed (${response.status})`);
+    // Default message, used if the server sends nothing readable.
+    let message = `Request failed (${response.status})`;
+    try {
+      // FastAPI errors look like {"detail": "some text"}. Our ProviderError
+      // messages (e.g. "not connected to Garmin, run python -m ...") arrive here.
+      const body = await response.json();
+      if (typeof body.detail === "string") message = body.detail;
+    } catch {
+      // The body wasn't JSON: keep the default message.
+    }
+    throw new Error(message);
   }
-  // DELETE answers 204 with no body, so there is no JSON to parse.
   if (response.status === 204) return null;
   return response.json();
 }

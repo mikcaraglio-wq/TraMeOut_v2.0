@@ -5,23 +5,24 @@ PROVIDERS. Nothing else in the app changes.
 """
 from .base import ActivityProvider, ProviderError
 from .fake import FakeProvider
+from .garmin import GarminProvider
 
 # name used in the API -> class that implements it
 PROVIDERS: dict[str, type[ActivityProvider]] = {
     "fake": FakeProvider,
-    # "garmin": GarminProvider,   <- step 9b
+    "garmin": GarminProvider,
 }
 
-DEFAULT_PROVIDER = "fake"
+DEFAULT_PROVIDER = "garmin"  # changed from "fake"
 
 
-def get_provider(name: str) -> ActivityProvider:
-    """Create the provider called `name`. Raises ValueError if unknown."""
+def get_provider(name: str, athlete_id: int) -> ActivityProvider:
+    """Create the provider called `name`, working for one athlete.
+    Raises ValueError if the name is unknown."""
     provider_class = PROVIDERS.get(name)
     if provider_class is None:
         raise ValueError(f"Unknown provider '{name}'. Available: {list(PROVIDERS)}")
-    return provider_class()  # we call the class to build an instance
+    return provider_class(athlete_id)
 
 
-# Re-exported so other files can write `from ..providers import ProviderError`.
 __all__ = ["ActivityProvider", "ProviderError", "DEFAULT_PROVIDER", "get_provider"]

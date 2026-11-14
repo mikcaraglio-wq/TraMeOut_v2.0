@@ -51,6 +51,15 @@ class ActivityProvider(ABC):
     # Short identifier stored in Activity.source ("garmin", "fake"...).
     name: str
 
+    # NEW in 9b. This method MUST be indented inside the class.
+    # A provider is created FOR one athlete: Garmin needs the id to find
+    # that athlete's saved login. Subclasses (FakeProvider, GarminProvider)
+    # inherit it automatically, so they don't need their own __init__.
+    # Without it, Python says "GarminProvider() takes no arguments",
+    # because a class with no __init__ cannot receive any.
+    def __init__(self, athlete_id: int):
+        self.athlete_id = athlete_id
+
     @abstractmethod
     def fetch_activities(self, since: datetime | None = None) -> Iterable[ProviderActivity]:
         """Return the athlete's activities.
