@@ -41,7 +41,9 @@ class ProviderActivity:
     duration_s: int
     distance_m: float | None = None
     avg_hr: int | None = None
-
+    # The source's COMPLETE summary record, untouched (a dictionary). Stored
+    # as it is, so that no field the source offers is ever lost.
+    raw: dict | None = None
 
 @dataclass
 class RawRecording:

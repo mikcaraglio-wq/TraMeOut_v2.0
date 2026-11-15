@@ -16,7 +16,7 @@ from .. import models
 # The sport name that counts as "running". It is a constant so that the
 # string appears in ONE place: if we ever rename it, we change it here.
 # This is our own vocabulary: each provider translates its sport names
-# into ours (step 9), so the rest of the app can rely on it.
+# into ours, so the rest of the app can rely on it.
 RUNNING = "running"
 
 

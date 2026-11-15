@@ -2,12 +2,14 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from typing import Any
 
 from .. import models, schemas
 from ..database import get_db
 from ..providers import ProviderError
 from ..services import details as details_service
 from .athletes import get_athlete_or_404
+
 
 # No prefix: this router serves several URL families, so each route
 # writes its full path.
@@ -60,3 +62,18 @@ def get_activity_details(activity_id: int, db: Session = Depends(get_db)):
     except ProviderError as e:
         # 502: our server is fine, the server behind it failed.
         raise HTTPException(status_code=502, detail=str(e))
+
+
+@router.get("/activities/{activity_id}/summary", response_model=dict[str, Any])
+def get_activity_summary(activity_id: int, db: Session = Depends(get_db)):
+    """The complete summary record the source gave for this activity
+    (a dictionary whose keys depend on the source). No extra request to
+    the source: it was stored during the download."""
+    activity = get_activity_or_404(activity_id, db)
+    if activity.summary is None:
+        raise HTTPException(
+            status_code=404,
+            detail="No complete summary stored for this activity. "
+            "Click 'Download all' for the athlete to fetch it.",
+        )
+    return activity.summary.data

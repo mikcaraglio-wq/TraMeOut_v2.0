@@ -55,14 +55,24 @@ class FakeProvider(ActivityProvider):
             if since is not None and start <= since:
                 continue
 
+            avg_hr = rng.randint(110, 170)
+            external_id = f"fake-{day:%Y%m%d}"
+
             yield ProviderActivity(
-                external_id=f"fake-{day:%Y%m%d}",
+                external_id=external_id,
                 name=f"{title} {start:%d %b %Y}",
                 sport=sport,
                 start_time=start,
                 duration_s=duration,
                 distance_m=round(rng.uniform(*speed) * duration, 1) if speed else None,
-                avg_hr=rng.randint(110, 170),
+                avg_hr=avg_hr,
+                # A small imitation of Garmin's summary record.
+                raw={
+                    "activityId": external_id,
+                    "maxHR": avg_hr + 12,
+                    "elevationGain": round(rng.uniform(0, 300), 1),
+                    "calories": duration // 60 * 9,
+                },
             )
 
     def download_recording(self, external_id: str, duration_s: int) -> RawRecording:

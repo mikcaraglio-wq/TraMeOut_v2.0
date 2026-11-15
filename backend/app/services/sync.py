@@ -1,7 +1,8 @@
-"""Downloads activities from a provider and stores the new ones.
+"""Imports the activity LIST from a provider: stores the new activities
+and keeps their complete summaries up to date.
 
-Like the stats service: no HTTP code here. It receives a database session
-and an already-built provider, and returns plain data.
+Like the other services: no HTTP code here. It receives a database
+session and an already-built provider, and returns plain data.
 """
 from dataclasses import asdict
 
@@ -20,8 +21,12 @@ def sync_athlete(
     only_new=False: ask the provider for everything.
     only_new=True:  ask only for what is newer than our latest activity
                     from this provider.
-    In both cases activities we already have are skipped, so running a
-    sync twice never creates duplicates (it is "idempotent").
+    Running a sync twice never creates duplicates (it is "idempotent").
+
+    For activities we ALREADY have, the complete summary is created if it
+    is missing and replaced if the source's record has changed. That is
+    how summaries reach activities downloaded before they were stored,
+    with the same single request.
     """
     same_source = (
         models.Activity.athlete_id == athlete_id,
@@ -30,29 +35,69 @@ def sync_athlete(
 
     since = None
     if only_new:
-        # Latest start time we already have from THIS provider. If there are
-        # none, max() gives NULL -> None -> the provider returns everything.
+        # Latest start time we already have from THIS provider (None if none).
         since = db.scalar(select(func.max(models.Activity.start_time)).where(*same_source))
 
     # list() forces the provider to produce everything now. If it fails
     # half-way (ProviderError) nothing has been added to the database yet.
     fetched = list(provider.fetch_activities(since))
 
-    # Ids we already store, as a set: checking `x in set` is very fast.
-    known_ids = set(db.scalars(select(models.Activity.external_id).where(*same_source)))
+    # external_id -> database id, for the activities we already have.
+    known = {
+        external_id: activity_id
+        for activity_id, external_id in db.execute(
+            select(models.Activity.id, models.Activity.external_id).where(*same_source)
+        )
+        if external_id is not None
+    }
+    # Their stored summaries, by activity id.
+    summaries = {
+        s.activity_id: s
+        for s in db.scalars(
+            select(models.ActivitySummary)
+            .join(models.Activity, models.Activity.id == models.ActivitySummary.activity_id)
+            .where(*same_source)
+        )
+    }
 
     added = 0
+    updated = 0
+    new_ids: set[str] = set()  # guards against repeats inside `fetched`
+
     for item in fetched:
-        if item.external_id in known_ids:
+        if item.external_id in new_ids:
             continue
-        db.add(
-            # asdict(item) -> {"external_id": ..., "name": ..., ...}
-            # ** unpacks it into keyword arguments. This works because
-            # ProviderActivity fields have the same names as the columns.
-            models.Activity(athlete_id=athlete_id, source=provider.name, **asdict(item))
-        )
-        known_ids.add(item.external_id)  # guards against repeats inside `fetched`
-        added += 1
+
+        # asdict(item) -> {"external_id": ..., "name": ..., "raw": {...}}.
+        # `raw` is not a column of Activity: it goes to its own table.
+        fields = asdict(item)
+        raw = fields.pop("raw")
+
+        activity_id = known.get(item.external_id)
+        if activity_id is None:
+            # A NEW activity. ** unpacks the dictionary into keyword
+            # arguments: it works because the ProviderActivity fields have
+            # the same names as the Activity columns.
+            activity = models.Activity(athlete_id=athlete_id, source=provider.name, **fields)
+            if raw is not None:
+                activity.summary = models.ActivitySummary(data=raw)
+            db.add(activity)
+            new_ids.add(item.external_id)
+            added += 1
+        elif raw is not None:
+            # An activity we already have: complete or refresh its summary.
+            stored = summaries.get(activity_id)
+            if stored is None:
+                db.add(models.ActivitySummary(activity_id=activity_id, data=raw))
+                updated += 1
+            elif stored.data != raw:
+                stored.data = raw  # assignment => SQLAlchemy sees the change
+                updated += 1
 
     db.commit()  # one commit for the whole batch: all saved or none
-    return {"fetched": len(fetched), "added": added, "skipped": len(fetched) - added}
+    return {
+        "fetched": len(fetched),
+        "added": added,
+        "skipped": len(fetched) - added,   # already present
+        "updated": updated,                # of those, summaries created or refreshed
+    }

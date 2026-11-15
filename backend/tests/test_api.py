@@ -110,3 +110,21 @@ def test_details_with_fake_provider(client):
         "time_s", "heart_rate", "speed_ms", "altitude_m", "distance_m",
         "latitude", "longitude", "cadence", "power", "temperature_c",
     }
+
+def test_summary_endpoint_returns_the_stored_record(client):
+    athlete = client.post("/athletes", json=ATHLETE).json()
+    client.post(f"/athletes/{athlete['id']}/sync?mode=all&provider=fake")
+
+    response = client.get(f"/activities/{first_activity_id(client, athlete['id'])}/summary")
+
+    assert response.status_code == 200
+    assert "maxHR" in response.json()
+
+
+def test_summary_of_an_activity_without_one_gives_404(client, db):
+    athlete = client.post("/athletes", json=ATHLETE).json()
+    add_activity(db, athlete["id"])  # created by hand: no summary stored
+
+    response = client.get(f"/activities/{first_activity_id(client, athlete['id'])}/summary")
+
+    assert response.status_code == 404

@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { getActivity } from "../api/activities";
 import ActivityCharts from "../components/ActivityCharts";
 import Section from "../components/Section";
+import ActivityData from "../components/ActivityData";
 import { useFetch } from "../hooks/useFetch";
 import {
   capitalize,
@@ -77,6 +78,10 @@ export default function ActivityPage() {
           <dt>Source</dt>
           <dd>{activity.source}</dd>
         </dl>
+      </Section>
+
+      <Section title="All data">
+        <ActivityData activityId={id} />
       </Section>
 
       <Section title="Details">

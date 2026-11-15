@@ -13,6 +13,7 @@ from contextlib import contextmanager
 from datetime import date, datetime
 from pathlib import Path
 from typing import Iterable
+from .garmin_sports import sport_for
 
 from garminconnect import (
     Garmin,
@@ -40,159 +41,6 @@ def token_dir_for(athlete_id: int) -> Path:
     """Folder holding the Garmin session of one athlete."""
     return TOKEN_ROOT / f"athlete_{athlete_id}"
 
-
-# Garmin "typeKey" -> OUR sport names. Without the running variants here,
-# a trail run would not count in the "running time" statistics.
-SPORT_MAP = {
-    # --- Running ---
-    "running": "running",
-    "trail_running": "running",
-    "treadmill_running": "running",
-    "track_running": "running",
-    "virtual_run": "running",
-    "street_running": "running",
-    "indoor_running": "running",
-    "obstacle_run": "running",
-    "ultra_run": "running",
-    "wheelchair_push_run": "running",
-
-    # --- Cycling ---
-    "cycling": "cycling",
-    "road_biking": "cycling",
-    "mountain_biking": "cycling",
-    "gravel_cycling": "cycling",
-    "indoor_cycling": "cycling",
-    "virtual_ride": "cycling",
-    "cyclocross": "cycling",
-    "track_cycling": "cycling",
-    "bmx": "cycling",
-    "downhill_biking": "cycling",
-    "e_bike_fitness": "cycling",
-    "e_bike_mountain": "cycling",
-    "recumbent_cycling": "cycling",
-    "hand_cycling": "cycling",
-    "indoor_hand_cycling": "cycling",
-
-    # --- Swimming ---
-    "swimming": "swimming",
-    "lap_swimming": "swimming",
-    "open_water_swimming": "swimming",
-
-    # --- Strength ---
-    "strength_training": "strength",
-
-    # --- Walking / Hiking ---
-    "walking": "walking",
-    "casual_walking": "walking",
-    "speed_walking": "walking",
-    "indoor_walking": "walking",
-    "wheelchair_push_walk": "walking",
-    "hiking": "hiking",
-    "rucking": "hiking",
-    "snow_shoe": "hiking",
-    "mountaineering": "hiking",
-
-    # --- Cardio / Gym ---
-    "cardio": "cardio",
-    "indoor_cardio": "cardio",
-    "hiit": "cardio",
-    "elliptical": "cardio",
-    "stair_climbing": "cardio",
-    "stair_stepper": "cardio",
-    "floor_climbing": "cardio",
-    "jump_rope": "cardio",
-    "boxing": "cardio",
-    "mixed_martial_arts": "cardio",
-
-    # --- Flexibility / Mind-body ---
-    "yoga": "flexibility",
-    "pilates": "flexibility",
-    "flexibility_training": "flexibility",
-    "breathwork": "flexibility",
-    "meditation": "flexibility",
-
-    # --- Climbing ---
-    "rock_climbing": "climbing",
-    "bouldering": "climbing",
-    "indoor_climbing": "climbing",
-
-    # --- Rowing / Paddling / Water sports ---
-    "rowing": "water_sports",
-    "indoor_rowing": "water_sports",
-    "kayaking": "water_sports",
-    "paddling": "water_sports",
-    "stand_up_paddleboarding": "water_sports",
-    "stand_up_paddleboarding_v2": "water_sports",
-    "whitewater_rafting_kayaking": "water_sports",
-    "sailing": "water_sports",
-    "surfing": "water_sports",
-    "windsurfing": "water_sports",
-    "kiteboarding_v2": "water_sports",
-    "wakeboarding": "water_sports",
-    "diving": "water_sports",
-    "apnea_diving": "water_sports",
-    "apnea_hunting": "water_sports",
-
-    # --- Winter sports ---
-    "resort_skiing": "winter_sports",
-    "resort_snowboarding": "winter_sports",
-    "resort_skiing_snowboarding_ws": "winter_sports",
-    "backcountry_skiing_snowboarding_ws": "winter_sports",
-    "cross_country_skiing_ws": "winter_sports",
-    "skate_skiing_ws": "winter_sports",
-    "snowmobiling_ws": "winter_sports",
-    "skating": "winter_sports",
-    "ice_skating": "winter_sports",
-
-    # --- Racket sports ---
-    "tennis": "racket_sports",
-    "pickleball": "racket_sports",
-    "padel": "racket_sports",
-    "table_tennis": "racket_sports",
-    "badminton": "racket_sports",
-    "squash": "racket_sports",
-    "racquetball": "racket_sports",
-
-    # --- Team sports ---
-    "soccer": "team_sports",
-    "football": "team_sports",
-    "basketball": "team_sports",
-    "baseball": "team_sports",
-    "softball": "team_sports",
-    "volleyball": "team_sports",
-    "rugby": "team_sports",
-    "ice_hockey": "team_sports",
-    "field_hockey": "team_sports",
-    "hockey": "team_sports",
-    "lacrosse": "team_sports",
-    "cricket": "team_sports",
-    "ultimate_disc": "team_sports",
-
-    # --- Golf ---
-    "golf": "golf",
-    "disc_golf": "golf",
-
-    # --- Multisport ---
-    "multi_sport": "multisport",
-    "triathlon": "multisport",
-    "duathlon": "multisport",
-    "swimrun": "multisport",
-    "transition": "multisport",
-
-    # --- Outdoor / Motor / Other ---
-    "inline_skating": "other",
-    "horseback_riding": "other",
-    "hunting": "other",
-    "fishing": "other",
-    "tactical": "other",
-    "motorcycling": "other",
-    "atv": "other",
-    "offroad_racing": "other",
-    "driving_general": "other",
-    "esports": "other",
-    "dance": "other",
-    "other": "other",
-}
 
 
 @contextmanager
@@ -294,8 +142,7 @@ class GarminProvider(ActivityProvider):
         return ProviderActivity(
             external_id=str(item["activityId"]),  # number -> text
             name=item.get("activityName") or "Activity",
-            # Anything we don't know becomes "other" instead of failing.
-            sport=SPORT_MAP.get(type_key, "other"),
+            sport=sport_for(type_key),
             # "2025-03-14 07:30:00": the LOCAL start time, as we store it.
             start_time=datetime.strptime(item["startTimeLocal"], "%Y-%m-%d %H:%M:%S"),
             duration_s=int(round(item["duration"])),  # arrives as float
@@ -303,4 +150,5 @@ class GarminProvider(ActivityProvider):
             # we store None so the page shows "-" instead of "0.0 km".
             distance_m=distance if distance else None,
             avg_hr=int(round(avg_hr)) if avg_hr else None,
+            raw=item,  # Garmin's complete summary, stored untouched
         )

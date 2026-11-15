@@ -79,6 +79,11 @@ class Activity(Base):
     raw: Mapped["ActivityRaw | None"] = relationship(
         back_populates="activity", cascade="all, delete-orphan"
     )
+    # Garmin's complete summary record for this activity (None until synced).
+    summary: Mapped["ActivitySummary | None"] = relationship(
+        back_populates="activity", cascade="all, delete-orphan"
+    )
+
 
 
 class ActivityRaw(Base):
@@ -99,7 +104,6 @@ class ActivityRaw(Base):
 
     activity: Mapped["Activity"] = relationship(back_populates="raw")
 
-
 class ActivityDetail(Base):
     """DERIVED data: the clean time series of ONE activity, stored as a
     JSON document (time_s plus one list per channel, see ActivityDetails
@@ -113,3 +117,18 @@ class ActivityDetail(Base):
     samples: Mapped[dict] = mapped_column(JSON)
 
     activity: Mapped["Activity"] = relationship(back_populates="detail")
+
+class ActivitySummary(Base):
+    """The COMPLETE summary record of an activity, exactly as the source
+    sent it (for Garmin: about a hundred fields such as elevationGain, maxHR,
+    calories, training effect...). One JSON document per activity, in its
+    own table so that listing activities doesn't load it.
+    """
+    __tablename__ = "activity_summary"
+
+    activity_id: Mapped[int] = mapped_column(
+        ForeignKey("activities.id"), primary_key=True
+    )
+    data: Mapped[dict] = mapped_column(JSON)
+
+    activity: Mapped["Activity"] = relationship(back_populates="summary")
