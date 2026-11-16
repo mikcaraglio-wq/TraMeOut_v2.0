@@ -40,6 +40,7 @@ class ProviderActivity:
     start_time: datetime
     duration_s: int
     distance_m: float | None = None
+    elevationGain_m: float | None = None
     avg_hr: int | None = None
     # The source's COMPLETE summary record, untouched (a dictionary). Stored
     # as it is, so that no field the source offers is ever lost.
@@ -69,7 +70,7 @@ CHANNELS = (
     "longitude",       # degrees
     "cadence",         # as recorded by the device
     "power",           # watts
-    "temperature_c",   # degrees Celsius
+    "respiration_rate",# as recorded by the device
 )
 
 
@@ -93,7 +94,7 @@ class ActivityDetails:
     longitude: list[float | None]
     cadence: list[int | None]
     power: list[int | None]
-    temperature_c: list[int | None]
+    respiration_rate: list[int | None]
 
 
 def make_details(time_s: list[int], **channels) -> ActivityDetails:

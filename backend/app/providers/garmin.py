@@ -138,6 +138,7 @@ class GarminProvider(ActivityProvider):
         type_key = item.get("activityType", {}).get("typeKey", "")
         distance = item.get("distance")
         avg_hr = item.get("averageHR")
+        elevationGain = item.get("elevationGain")
 
         return ProviderActivity(
             external_id=str(item["activityId"]),  # number -> text
@@ -150,5 +151,6 @@ class GarminProvider(ActivityProvider):
             # we store None so the page shows "-" instead of "0.0 km".
             distance_m=distance if distance else None,
             avg_hr=int(round(avg_hr)) if avg_hr else None,
+            elevationGain_m = elevationGain if elevationGain else None,
             raw=item,  # Garmin's complete summary, stored untouched
         )

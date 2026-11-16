@@ -47,6 +47,7 @@ class ActivityRead(BaseModel):
     start_time: datetime
     duration_s: int
     distance_m: float | None
+    elevationGain_m: float | None
     avg_hr: int | None
 
     model_config = ConfigDict(from_attributes=True)
@@ -64,7 +65,7 @@ class ActivityDetailRead(BaseModel):
     longitude: list[float | None]
     cadence: list[int | None]
     power: list[int | None]
-    temperature_c: list[int | None]
+    respiration_rate: list[int | None]
 
 
 # ---------- Statistics ----------

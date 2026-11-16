@@ -8,6 +8,7 @@ from dataclasses import asdict
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from datetime import datetime, timedelta
 
 from .. import models
 from ..providers import ActivityProvider
@@ -33,7 +34,8 @@ def sync_athlete(
         models.Activity.source == provider.name,
     )
 
-    since = None
+    # since = None
+    since = datetime.now() - timedelta(days=30)
     if only_new:
         # Latest start time we already have from THIS provider (None if none).
         since = db.scalar(select(func.max(models.Activity.start_time)).where(*same_source))

@@ -24,6 +24,19 @@ def details_from_payload(raw: dict) -> ActivityDetails:
     positions = {d["key"]: d["metricsIndex"] for d in raw.get("metricDescriptors") or []}
     rows = [r["metrics"] for r in raw.get("activityDetailMetrics") or []]
 
+    # print (f"Keys available: {sorted(positions)}")
+    # Keys available running: ['directAvailableStamina', 'directBodyBattery', 'directDoubleCadence', 
+    #    'directElevation', 'directFractionalCadence', 'directGradeAdjustedSpeed', 
+    #    'directGroundContactBalanceLeft', 'directGroundContactTime', 'directHeartRate', 
+    #    'directLatitude', 'directLongitude', 'directPerformanceCondition', 
+    #    'directPotentialStamina', 'directPower', 'directRespirationRate', 
+    #    'directRunCadence', 'directSpeed', 'directStrideLength', 'directTimestamp', 
+    #    'directVerticalOscillation', 'directVerticalRatio', 'directVerticalSpeed', 
+    #    'sumAccumulatedPower', 'sumDistance', 'sumDuration', 'sumElapsedDuration', 'sumMovingDuration']
+    # Keys available strenght: ['directBodyBattery', 'directCaloriesBurnRate', 'directHeartRate', 
+    #    'directTimestamp', 'sumDistance', 'sumDuration', 'sumElapsedDuration', 'sumMovingDuration']
+
+
     if not rows or not positions:
         # A VALID answer (manual activity, or recorded without sensors):
         # an empty series. It gets stored, so we never ask Garmin again.
@@ -71,7 +84,7 @@ def details_from_payload(raw: dict) -> ActivityDetails:
         longitude=pick(("directLongitude",), lambda v: round(v, 6)),
         cadence=pick(("directRunCadence", "directBikeCadence"), lambda v: int(round(v))),
         power=pick(("directPower",), lambda v: int(round(v))),
-        temperature_c=pick(("directAirTemperature",), lambda v: int(round(v))),
+        respiration_rate=pick(("directRespirationRate",), lambda v: int(round(v))),
     )
 
 

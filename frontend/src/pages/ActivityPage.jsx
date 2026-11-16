@@ -9,6 +9,7 @@ import {
   capitalize,
   formatDateTime,
   formatDistance,
+  formatElevationGain,
   formatDuration,
   formatPace,
 } from "../utils/format";
@@ -63,6 +64,9 @@ export default function ActivityPage() {
           <dt>Distance</dt>
           <dd>{formatDistance(activity.distance_m)}</dd>
 
+          <dt>Elevation gain</dt>
+          <dd>{formatElevationGain(activity.elevationGain_m)}</dd>
+
           {/* Conditional rendering: `cond && <jsx>`. A fragment <>...</>
               groups the two elements without adding an extra HTML tag. */}
           {isRunning && (
@@ -80,12 +84,12 @@ export default function ActivityPage() {
         </dl>
       </Section>
 
-      <Section title="All data">
-        <ActivityData activityId={id} />
-      </Section>
-
       <Section title="Details">
         <ActivityCharts activityId={id} sport={activity.sport} />
+      </Section>
+
+      <Section title="All data">
+        <ActivityData activityId={id} />
       </Section>
     </div>
   );

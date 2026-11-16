@@ -65,6 +65,7 @@ class Activity(Base):
 
     duration_s: Mapped[int] = mapped_column()                       # seconds
     distance_m: Mapped[float | None] = mapped_column(default=None)  # meters
+    elevationGain_m: Mapped[float | None] = mapped_column(default=None)  # meters
     avg_hr: Mapped[int | None] = mapped_column(default=None)        # bpm
 
     athlete: Mapped["Athlete"] = relationship(back_populates="activities")

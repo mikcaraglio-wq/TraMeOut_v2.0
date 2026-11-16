@@ -20,6 +20,12 @@ export function formatDistance(meters) {
   return `${(meters / 1000).toFixed(1)} km`;
 }
 
+export function formatElevationGain(meters) {
+  // Not every activity has a distance (e.g. strength training).
+  if (meters === null) return "-";
+  return `${(meters).toFixed(0)} m`;
+}
+
 /** "2025-03-14T07:30:00" -> "14 Mar 2025, 07:30" (depends on browser language) */
 export function formatDateTime(isoString) {
   // The backend sends the time without timezone, and JavaScript reads it
