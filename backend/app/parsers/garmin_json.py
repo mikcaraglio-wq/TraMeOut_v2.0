@@ -35,6 +35,11 @@ def details_from_payload(raw: dict) -> ActivityDetails:
     #    'sumAccumulatedPower', 'sumDistance', 'sumDuration', 'sumElapsedDuration', 'sumMovingDuration']
     # Keys available strenght: ['directBodyBattery', 'directCaloriesBurnRate', 'directHeartRate', 
     #    'directTimestamp', 'sumDistance', 'sumDuration', 'sumElapsedDuration', 'sumMovingDuration']
+    # Keys available: ['directAirTemperature', 'directBodyBattery', 'directDoubleCadence', 'directElevation', 
+    #    'directFractionalCadence', 'directHeartRate', 'directLatitude', 'directLongitude', 'directRunCadence', 
+    #    'directSpeed', 'directTimestamp', 'directVerticalSpeed', 'sumDistance', 'sumDuration', 
+    #    'sumElapsedDuration', 'sumMovingDuration']
+
 
 
     if not rows or not positions:
@@ -85,6 +90,7 @@ def details_from_payload(raw: dict) -> ActivityDetails:
         cadence=pick(("directRunCadence", "directBikeCadence"), lambda v: int(round(v))),
         power=pick(("directPower",), lambda v: int(round(v))),
         respiration_rate=pick(("directRespirationRate",), lambda v: int(round(v))),
+        vertical_speed=pick(("directVerticalSpeed",), lambda v: round(v,1)),
     )
 
 

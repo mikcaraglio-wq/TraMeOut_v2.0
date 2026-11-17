@@ -33,10 +33,16 @@ class ProviderActivity:
         "strength" or "other"
       - start_time: local time, without timezone
       - duration_s in seconds, distance_m in meters
+
+    HR zone thresholds are NOT here: a provider knows nothing about the
+    athlete's max/threshold heart rates. They are added in
+    services/sync.py (see services/thresholds.py).
     """
     external_id: str
     name: str
     sport: str
+    sport_category: str
+    description: str
     start_time: datetime
     duration_s: int
     distance_m: float | None = None
@@ -71,6 +77,7 @@ CHANNELS = (
     "cadence",         # as recorded by the device
     "power",           # watts
     "respiration_rate",# as recorded by the device
+    "vertical_speed",  # meters per hour
 )
 
 
@@ -95,6 +102,7 @@ class ActivityDetails:
     cadence: list[int | None]
     power: list[int | None]
     respiration_rate: list[int | None]
+    vertical_speed: list[float | None]
 
 
 def make_details(time_s: list[int], **channels) -> ActivityDetails:

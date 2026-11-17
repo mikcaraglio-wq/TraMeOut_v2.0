@@ -57,7 +57,9 @@ class Activity(Base):
     external_id: Mapped[str | None] = mapped_column(String(50), default=None)
 
     name: Mapped[str] = mapped_column(String(200))
-    sport: Mapped[str] = mapped_column(String(30))  # "running", "cycling"...
+    sport: Mapped[str] = mapped_column(String(30))  # "trail running", "indoor cycling"...
+    sport_category: Mapped[str] = mapped_column(String(30))  # "running", "cycling"...
+    description: Mapped[str] = mapped_column(String(400), nullable=False, default="", server_default="")
 
     # Local time of the activity, without timezone. Indexed: we always
     # sort and filter by it.
@@ -67,6 +69,13 @@ class Activity(Base):
     distance_m: Mapped[float | None] = mapped_column(default=None)  # meters
     elevationGain_m: Mapped[float | None] = mapped_column(default=None)  # meters
     avg_hr: Mapped[int | None] = mapped_column(default=None)        # bpm
+    # --- HR thresholds at time of activity ---
+    z5_threshold_hr: Mapped[int | None] = mapped_column(default=None)        # bpm upper limit = max athlete hr
+    z4_threshold_hr: Mapped[int | None] = mapped_column(default=None)        # bpm 
+    z3_threshold_hr: Mapped[int | None] = mapped_column(default=None)        # bpm anaerobic threshold hr
+    z2_threshold_hr: Mapped[int | None] = mapped_column(default=None)        # bpm aerobic threshold hr
+    z1_threshold_hr: Mapped[int | None] = mapped_column(default=None)        # bpm
+    z0_threshold_hr: Mapped[int | None] = mapped_column(default=None)        # bpm
 
     athlete: Mapped["Athlete"] = relationship(back_populates="activities")
 

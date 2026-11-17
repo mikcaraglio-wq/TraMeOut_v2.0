@@ -110,7 +110,7 @@ class FakeProvider(ActivityProvider):
             longitude.append(round(lon, 6))
             cadence.append(int(80 + rng.uniform(-4, 4)))
 
-        # `power` and `respiration_rate` are not given: make_details fills
+        # `power`, `respiration_rate`, and 'vertical_speed' are not given: make_details fills
         # them with None (this fake watch has no such sensors).
         return make_details(
             times,

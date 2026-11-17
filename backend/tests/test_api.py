@@ -108,7 +108,7 @@ def test_details_with_fake_provider(client):
     assert response.status_code == 200
     assert set(response.json()) == {
         "time_s", "heart_rate", "speed_ms", "altitude_m", "distance_m",
-        "latitude", "longitude", "cadence", "power", "respiration_rate",
+        "latitude", "longitude", "cadence", "power", "respiration_rate", "vertical_speed",
     }
 
 def test_summary_endpoint_returns_the_stored_record(client):

@@ -12,6 +12,8 @@ from datetime import datetime, timedelta
 
 from .. import models
 from ..providers import ActivityProvider
+from .thresholds import get_thresholds_for_sport
+
 
 
 def sync_athlete(
@@ -29,6 +31,8 @@ def sync_athlete(
     how summaries reach activities downloaded before they were stored,
     with the same single request.
     """
+    athlete = db.get(models.Athlete, athlete_id)
+
     same_source = (
         models.Activity.athlete_id == athlete_id,
         models.Activity.source == provider.name,
@@ -80,6 +84,7 @@ def sync_athlete(
             # A NEW activity. ** unpacks the dictionary into keyword
             # arguments: it works because the ProviderActivity fields have
             # the same names as the Activity columns.
+            fields.update(get_thresholds_for_sport(athlete, item.sport_category))
             activity = models.Activity(athlete_id=athlete_id, source=provider.name, **fields)
             if raw is not None:
                 activity.summary = models.ActivitySummary(data=raw)

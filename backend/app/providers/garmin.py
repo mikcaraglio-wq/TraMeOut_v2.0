@@ -71,7 +71,7 @@ class GarminProvider(ActivityProvider):
     name = "garmin"
 
     # Be gentle with Garmin when downloading hundreds of recordings.
-    detail_pause_s = 1.0
+    detail_pause_s = 1.5
 
     def __init__(self, athlete_id: int):
         super().__init__(athlete_id)
@@ -143,7 +143,9 @@ class GarminProvider(ActivityProvider):
         return ProviderActivity(
             external_id=str(item["activityId"]),  # number -> text
             name=item.get("activityName") or "Activity",
-            sport=sport_for(type_key),
+            sport= type_key,
+            sport_category= sport_for(type_key),
+            description = None,
             # "2025-03-14 07:30:00": the LOCAL start time, as we store it.
             start_time=datetime.strptime(item["startTimeLocal"], "%Y-%m-%d %H:%M:%S"),
             duration_s=int(round(item["duration"])),  # arrives as float
@@ -154,3 +156,4 @@ class GarminProvider(ActivityProvider):
             elevationGain_m = elevationGain if elevationGain else None,
             raw=item,  # Garmin's complete summary, stored untouched
         )
+

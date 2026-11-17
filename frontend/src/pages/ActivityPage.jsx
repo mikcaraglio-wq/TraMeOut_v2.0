@@ -53,7 +53,10 @@ export default function ActivityPage() {
           }}
         >
           <dt>Sport</dt>
-          <dd>{capitalize(activity.sport)}</dd>
+          <dd>{capitalize(activity.sport)} ({activity.sport_category})</dd>
+
+          <dt>Description</dt>
+          <dd>{activity.description}</dd>
 
           <dt>Start</dt>
           <dd>{formatDateTime(activity.start_time)}</dd>

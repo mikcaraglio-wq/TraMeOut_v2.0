@@ -44,11 +44,19 @@ class ActivityRead(BaseModel):
     source: str
     name: str
     sport: str
+    sport_category: str
+    description: str
     start_time: datetime
     duration_s: int
     distance_m: float | None
     elevationGain_m: float | None
     avg_hr: int | None
+    z5_threshold_hr: int | None
+    z4_threshold_hr: int | None
+    z3_threshold_hr: int | None
+    z2_threshold_hr: int | None
+    z1_threshold_hr: int | None
+    z0_threshold_hr: int | None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -66,6 +74,7 @@ class ActivityDetailRead(BaseModel):
     cadence: list[int | None]
     power: list[int | None]
     respiration_rate: list[int | None]
+    vertical_speed: list[float | None]
 
 
 # ---------- Statistics ----------

@@ -19,6 +19,7 @@ function buildRows(details, sport) {
   const speed = movingAverage(details.speed_ms, 5);
   const cadence = movingAverage(details.cadence, 3);
   const power = movingAverage(details.power, 3);
+  const vertical_speed = movingAverage(details.vertical_speed, 10);
 
   return details.time_s.map((seconds, i) => ({
     minutes: seconds / 60,
@@ -28,6 +29,7 @@ function buildRows(details, sport) {
     altitude: details.altitude_m[i],
     cadence: cadence[i],
     power: power[i],
+    vertical_speed: vertical_speed[i] === null ? null : vertical_speed[i]*3600., // m/s -> m/h
   }));
 }
 
@@ -124,6 +126,20 @@ export default function ActivityCharts({ activityId, sport }) {
           format={(v) => `${Math.round(v)} W`}
         />
       )}
+
+      {hasValues(rows, "vertical_speed") && (
+        <SeriesChart
+          title="Vertical speed"
+          data={rows}
+          dataKey="vertical_speed"
+          label="Vertical speed"
+          color="#3d81e8"
+          format={(v) => `${Math.round(v)} m/h`}
+          domain={["dataMin - 5", "dataMax + 5"]}
+        />
+      )}
+
+
 
       {!hasValues(rows, "hr") && !hasValues(rows, "speedKmh") && (
         <p style={{ color: "#888" }}>This activity has no recorded sensor data.</p>
