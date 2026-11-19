@@ -17,6 +17,7 @@ from sqlalchemy import delete, select
 
 from . import models
 from .database import Base, SessionLocal, engine
+from .providers.garmin_sports import sport_for
 
 # For each sport: (activity name, (min, max) duration in seconds,
 #                  (min, max) speed in m/s or None if no distance, weight).
@@ -59,6 +60,8 @@ def make_activity(athlete_id: int) -> models.Activity:
         external_id=None,
         name=f"{name} {start:%d %b %Y}",
         sport=sport,
+        sport_category= sport_for(sport),
+        description= 'prova',
         start_time=start,
         duration_s=duration,
         distance_m=distance,

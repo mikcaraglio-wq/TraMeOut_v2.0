@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatClock,
   formatDistance,
   formatDuration,
   formatPace,
@@ -54,5 +55,15 @@ describe("formatPaceValue", () => {
 
   it("carries 60 seconds into the minutes", () => {
     expect(formatPaceValue(4.999)).toBe("5:00");
+  });
+});
+describe("formatClock", () => {
+  it("shows minutes and seconds under one hour", () => {
+    expect(formatClock(125)).toBe("2:05");
+    expect(formatClock(0)).toBe("0:00");
+  });
+
+  it("shows hours when needed", () => {
+    expect(formatClock(3725)).toBe("1:02:05");
   });
 });

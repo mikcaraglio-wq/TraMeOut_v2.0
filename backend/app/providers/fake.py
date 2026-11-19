@@ -6,6 +6,7 @@ import random
 from dataclasses import asdict
 from datetime import datetime, timedelta
 from typing import Iterable
+from .garmin_sports import sport_for
 
 from .base import (
     ActivityDetails,
@@ -62,6 +63,8 @@ class FakeProvider(ActivityProvider):
                 external_id=external_id,
                 name=f"{title} {start:%d %b %Y}",
                 sport=sport,
+                sport_category=sport_for(sport),
+                description='',
                 start_time=start,
                 duration_s=duration,
                 distance_m=round(rng.uniform(*speed) * duration, 1) if speed else None,
