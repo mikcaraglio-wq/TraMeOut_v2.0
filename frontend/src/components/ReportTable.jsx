@@ -1,10 +1,10 @@
-import { formatDuration } from "../utils/format";
+import { formatDuration,formatDistance } from "../utils/format";
 import { SPORT_COLUMNS, TABLE_ROWS } from "../utils/report";
 
 function formatCell(value, kind) {
   if (value === undefined) return "–"; // this sport has no such column
   if (kind === "duration") return value === 0 ? "–" : formatDuration(value);
-  if (kind === "km") return `${Math.round(value)} km`;
+  if (kind === "distance") return value ===0 ? "–" : formatDistance(value);
   if (kind === "meters") return `${Math.round(value)} m`;
   return value; // count
 }

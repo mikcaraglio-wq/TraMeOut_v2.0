@@ -43,7 +43,7 @@ export default function ZoneWeeksChart({ weeks, suffix }) {
         <BarChart data={data}>
           <CartesianGrid strokeDasharray="3 3" />
           <XAxis dataKey="label" minTickGap={14} />
-          <YAxis label={{ value: "Hours", angle: -90, position: "insideLeft" }} />
+          <YAxis label={{ value: "Hours", angle: -90, position: "insideLeft", style: {textAnchor: 'middle'} }} />
           <Tooltip
             labelFormatter={(label, items) =>
               `Week of ${items?.[0]?.payload?.week ?? label}`

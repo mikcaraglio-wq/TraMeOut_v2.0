@@ -151,10 +151,7 @@ def add_activity_to_week(
         # Not every sport has every column (no elevation for strength...).
         distance = distance_field(suffix)
         if distance in week:
-            distance_km = None
-            if (distance_m):
-                distance_km = float(distance_m)/1000.
-            week[distance] += distance_km or 0
+            week[distance] += distance_m or 0
 
         elevation = elevation_field(suffix)
         if elevation in week:

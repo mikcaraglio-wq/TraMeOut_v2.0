@@ -5,6 +5,8 @@ import { classSlices, sumWeeks, timeField, ZONE_SPORTS } from "../utils/report";
 import ClassPie from "./ClassPie";
 import ReportTable from "./ReportTable";
 import ZoneWeeksChart from "./ZoneWeeksChart";
+import DistanceWeekChart from "./DistanceWeekChart";
+import ElevationWeekChart from "./ElevationWeekChart";
 
 /**
  * The weekly report of one athlete for a time window: numbers table,
@@ -49,7 +51,7 @@ export default function WeeklyReport({ athleteId, start, end }) {
       <ClassPie slices={classSlices(totals)} totalS={totalS} />
 
       <h3>
-        Heart-rate zones per week{" "}
+        Time in heart-rate zones and distance per week{" "}
         <select
           value={zoneSport}
           onChange={(e) => setZoneSport(e.target.value)}
@@ -63,6 +65,11 @@ export default function WeeklyReport({ athleteId, start, end }) {
         </select>
       </h3>
       <ZoneWeeksChart weeks={weeks} suffix={sport.suffix} />
+
+      <DistanceWeekChart weeks={weeks} suffix={sport.suffix} />
+
+      <ElevationWeekChart weeks={weeks} suffix={sport.suffix} />
+
     </>
   );
 }

@@ -85,11 +85,34 @@ export function zoneBars(weeks, suffix) {
   });
 }
 
+/**
+ * Bar chart data: one object per week. The bar height is the distance
+ */
+export function distanceBars(weeks, suffix) {
+  return weeks.map((week) => {
+    const total_m = week[distanceField(suffix)] ?? 0;
+    return {
+      week: week.week,
+      distance: total_m/1000.,
+    };
+  });
+}
+
+export function elevationBars(weeks, suffix) {
+  return weeks.map((week) => {
+    const total_m = week[elevationField(suffix)] ?? 0;
+    return {
+      week: week.week,
+      elevation: total_m,
+    };
+  });
+}
+
 /** Rows of the numbers table: label + how to read the field of a sport. */
 export const TABLE_ROWS = [
   { label: "Time", field: timeField, kind: "duration" },
   { label: "Activities", field: countField, kind: "count" },
-  { label: "Distance", field: distanceField, kind: "km" },
+  { label: "Distance", field: distanceField, kind: "distance" },
   { label: "Elevation Gain", field: elevationField, kind: "meters" },
   ...ZONES.map((zone) => ({
     label: `Time in ${zone.label}`,
