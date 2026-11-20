@@ -33,3 +33,26 @@ export function calculateAge(birthDate) {
 
   return age;
 }
+
+/** A Date -> "2025-03-14" in LOCAL time (toISOString would use UTC and can shift the day). */
+export function toIsoDate(date) {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/** `from` minus a number of days, as a new Date. */
+export function daysBefore(days, from = new Date()) {
+  const date = new Date(from);
+  date.setDate(date.getDate() - days);
+  return date;
+}
+
+/** `from` minus a number of calendar months; 31 March - 1 month = 28/29 February. */
+export function monthsBefore(months, from = new Date()) {
+  const day = from.getDate();
+  const date = new Date(from.getFullYear(), from.getMonth() - months, 1);
+  const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+  date.setDate(Math.min(day, lastDay));
+  return date;
+}

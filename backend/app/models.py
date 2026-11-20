@@ -145,7 +145,7 @@ class ActivitySummary(Base):
     activity: Mapped["Activity"] = relationship(back_populates="summary")
 
 class WeeklySummary(Base):
-        __tablename__ = "weeks"
+    __tablename__ = "weeks"
 
     # The same (athlete, week) cannot appear twice. 
     # This protects us from having the same weekly report two times. 
@@ -181,13 +181,21 @@ class WeeklySummary(Base):
     number_activities_climbing: Mapped[int | None] = mapped_column(default = None)
     number_activities_other: Mapped[int | None] = mapped_column(default = None)
 
+    total_distance: Mapped[float | None] = mapped_column(default = None)
+    total_distance_running: Mapped[float | None] = mapped_column(default = None)
+    total_distance_cycling: Mapped[float | None] = mapped_column(default = None)
+    total_distance_bc: Mapped[float | None] = mapped_column(default = None)
+    total_distance_Xski: Mapped[float | None] = mapped_column(default = None)
+    total_distance_climbing: Mapped[float | None] = mapped_column(default = None)
+    total_distance_other: Mapped[float | None] = mapped_column(default = None)
+
     total_elevationGain: Mapped[float | None] = mapped_column(default = None)
-    total__elevationGain_running: Mapped[float | None] = mapped_column(default = None)
-    total__elevationGain_cycling: Mapped[float | None] = mapped_column(default = None)
-    total__elevationGain_bc: Mapped[float | None] = mapped_column(default = None)
-    total__elevationGain_Xski: Mapped[float | None] = mapped_column(default = None)
-    total__elevationGain_climbing: Mapped[float | None] = mapped_column(default = None)
-    total__elevationGain_other: Mapped[float | None] = mapped_column(default = None)
+    total_elevationGain_running: Mapped[float | None] = mapped_column(default = None)
+    total_elevationGain_cycling: Mapped[float | None] = mapped_column(default = None)
+    total_elevationGain_bc: Mapped[float | None] = mapped_column(default = None)
+    total_elevationGain_Xski: Mapped[float | None] = mapped_column(default = None)
+    total_elevationGain_climbing: Mapped[float | None] = mapped_column(default = None)
+    total_elevationGain_other: Mapped[float | None] = mapped_column(default = None)
 
     z0_time: Mapped[int | None] = mapped_column(default=None)   # total time in z0, seconds
     z1_time: Mapped[int | None] = mapped_column(default=None)   # total time in z1, seconds
@@ -223,5 +231,12 @@ class WeeklySummary(Base):
     z3_time_Xski: Mapped[int | None] = mapped_column(default=None)   # total time in z3, seconds
     z4_time_Xski: Mapped[int | None] = mapped_column(default=None)   # total time in z4, seconds
     z5_time_Xski: Mapped[int | None] = mapped_column(default=None)   # total time in z5, seconds
+
+    z0_time_other: Mapped[int | None] = mapped_column(default=None)   # total time in z0, seconds
+    z1_time_other: Mapped[int | None] = mapped_column(default=None)   # total time in z1, seconds
+    z2_time_other: Mapped[int | None] = mapped_column(default=None)   # total time in z2, seconds
+    z3_time_other: Mapped[int | None] = mapped_column(default=None)   # total time in z3, seconds
+    z4_time_other: Mapped[int | None] = mapped_column(default=None)   # total time in z4, seconds
+    z5_time_other: Mapped[int | None] = mapped_column(default=None)   # total time in z5, seconds
 
     athlete: Mapped["Athlete"] = relationship(back_populates="weeks")

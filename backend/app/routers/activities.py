@@ -1,5 +1,7 @@
 """HTTP endpoints related to activities."""
-from fastapi import APIRouter, Depends, HTTPException
+from datetime import date, datetime, time, timedelta
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from typing import Any
@@ -28,14 +30,40 @@ def get_activity_or_404(activity_id: int, db: Session) -> models.Activity:
     "/athletes/{athlete_id}/activities",
     response_model=list[schemas.ActivityRead],
 )
-def list_activities(athlete_id: int, db: Session = Depends(get_db)):
-    """All activities of one athlete, most recent first."""
+def list_activities(
+    athlete_id: int,
+    start: date | None = None,
+    end: date | None = None,
+    sport_category: str | None = None,
+    limit: int | None = Query(default=None, ge=1),
+    db: Session = Depends(get_db),
+):
+    """Activities of one athlete, most recent first.
+
+    All filters are optional and can be combined (no filter = everything):
+      start, end:     only activities on these days (both included)
+      sport_category: only this activity class ("running", "cycling"...)
+      limit:          only the N most recent of those that match
+    """
     get_athlete_or_404(athlete_id, db)
-    query = (
-        select(models.Activity)
-        .where(models.Activity.athlete_id == athlete_id)
-        .order_by(models.Activity.start_time.desc())
-    )
+    if start is not None and end is not None and start > end:
+        raise HTTPException(status_code=400, detail="'start' must not be after 'end'.")
+
+    query = select(models.Activity).where(models.Activity.athlete_id == athlete_id)
+    if start is not None:
+        query = query.where(models.Activity.start_time >= datetime.combine(start, time.min))
+    if end is not None:
+        # start_time has a time of day: "up to the end of that day" means
+        # "before the beginning of the next one".
+        query = query.where(
+            models.Activity.start_time < datetime.combine(end + timedelta(days=1), time.min)
+        )
+    if sport_category is not None:
+        query = query.where(models.Activity.sport_category == sport_category)
+
+    query = query.order_by(models.Activity.start_time.desc())
+    if limit is not None:
+        query = query.limit(limit)
     return db.scalars(query).all()
 
 

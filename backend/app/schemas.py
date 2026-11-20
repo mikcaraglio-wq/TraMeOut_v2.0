@@ -92,6 +92,15 @@ class YearlyRunning(BaseModel):
     running_time_s: int
 
 
+# ---------- Reports ----------
+
+class ReportRecalculation(BaseModel):
+    """What a report recalculation did."""
+    mode: Literal["all", "new"]
+    weeks_written: int
+    since: date | None  # first Monday that was rebuilt (None = everything)
+
+
 # ---------- Download progress ----------
 
 class SyncStatus(BaseModel):

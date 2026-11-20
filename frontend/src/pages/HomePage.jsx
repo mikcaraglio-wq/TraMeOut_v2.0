@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { createAthlete, deleteAthlete, getAthletes } from "../api/athletes";
 import AthleteForm from "../components/AthleteForm";
+import ReportControls from "../components/ReportControls";
 import SyncControls from "../components/SyncControls";
 
 export default function HomePage() {
@@ -93,6 +94,10 @@ export default function HomePage() {
             </button>{" "}
             {/* All the download logic lives in this component. */}
             <SyncControls athlete={a} provider={provider} />
+            {/* Weekly report buttons: recalculate all / update recent. */}
+            <div style={{ marginTop: 4 }}>
+              <ReportControls athlete={a} />
+            </div>
           </li>
         ))}
       </ul>

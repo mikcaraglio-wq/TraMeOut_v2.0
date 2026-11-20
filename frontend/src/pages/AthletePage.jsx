@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getAthlete } from "../api/athletes";
 import ActivityList from "../components/ActivityList";
-import RunningPerYearChart from "../components/RunningPerYearChart";
+import ReportSection from "../components/ReportSection";
 import Section from "../components/Section";
 import StatsPanel from "../components/StatsPanel";
 import { useFetch } from "../hooks/useFetch";
@@ -60,8 +60,8 @@ export default function AthletePage() {
         <StatsPanel athleteId={id} />
       </Section>
 
-      <Section title="Running time per year">
-        <RunningPerYearChart athleteId={id} />
+      <Section title="Reports">
+        <ReportSection athleteId={id} />
       </Section>
 
       <Section title="Activities">

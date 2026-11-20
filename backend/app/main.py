@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import models  # noqa: F401  (import needed so tables are registered)
 from .database import Base, engine
-from .routers import activities, athletes, stats, sync
+from .routers import activities, athletes, reports, stats, sync
 
 # Create the tables if they don't exist yet; existing ones are left alone.
 Base.metadata.create_all(bind=engine)
@@ -25,3 +25,5 @@ app.include_router(athletes.router)
 app.include_router(activities.router)
 app.include_router(stats.router)
 app.include_router(sync.router)
+app.include_router(reports.router)
+
