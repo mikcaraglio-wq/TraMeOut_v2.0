@@ -4,7 +4,6 @@ import { getAthlete } from "../api/athletes";
 import ActivityList from "../components/ActivityList";
 import ReportSection from "../components/ReportSection";
 import Section from "../components/Section";
-import StatsPanel from "../components/StatsPanel";
 import { useFetch } from "../hooks/useFetch";
 import { calculateAge } from "../utils/dates";
 
@@ -54,10 +53,6 @@ export default function AthletePage() {
           {showHr(athlete.anaerobic_threshold_hr)} &middot; Aerobic threshold
           HR: {showHr(athlete.aerobic_threshold_hr)}
         </p>
-      </Section>
-
-      <Section title="Statistics">
-        <StatsPanel athleteId={id} />
       </Section>
 
       <Section title="Reports">

@@ -77,21 +77,6 @@ class ActivityDetailRead(BaseModel):
     vertical_speed: list[float | None]
 
 
-# ---------- Statistics ----------
-
-class AthleteStats(BaseModel):
-    """No `from_attributes`: the service returns a plain dictionary."""
-    total_time_s: int
-    running_time_s: int
-    activity_count: int
-
-
-class YearlyRunning(BaseModel):
-    """One bar of the chart: running time in one calendar year."""
-    year: int
-    running_time_s: int
-
-
 # ---------- Reports ----------
 
 class ReportRecalculation(BaseModel):
