@@ -68,16 +68,16 @@ class RawRecording:
 # The measurements we extract from a recording. ONE list of names, so a
 # channel is never forgotten in one place.
 CHANNELS = (
-    "heart_rate",      # bpm
-    "speed_ms",        # meters per second
-    "altitude_m",      # meters
-    "distance_m",      # meters since the start
-    "latitude",        # degrees
-    "longitude",       # degrees
-    "cadence",         # as recorded by the device
-    "power",           # watts
+    "heart_rate",      # bpm  1
+    "speed_ms",        # meters per second   1
+    "altitude_m",      # meters   1
+    "distance_m",      # meters since the start  0
+    "latitude",        # degrees   1
+    "longitude",       # degrees   1
+    "cadence",         # as recorded by the device   1
+    "power",           # watts    1
     "respiration_rate",# as recorded by the device
-    "vertical_speed",  # meters per hour
+    "vertical_speed",  # meters per hour    1
 )
 
 

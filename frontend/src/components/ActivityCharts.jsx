@@ -19,6 +19,7 @@ function buildRows(details, sport, limits) {
   const cadence = movingAverage(details.cadence, 3);
   const power = movingAverage(details.power, 3);
   const vertical_speed = movingAverage(details.vertical_speed, 10);
+  const respiration_rate = movingAverage(details.respiration_rate, 3);
 
   return details.time_s.map((seconds, i) => ({
     minutes: seconds / 60,
@@ -31,6 +32,7 @@ function buildRows(details, sport, limits) {
     cadence: cadence[i]*2,
     power: power[i],
     vertical_speed: vertical_speed[i] === null ? null : vertical_speed[i]*3600., // m/s -> m/h
+    respiration_rate: respiration_rate[i],
   }));
 }
 
@@ -126,7 +128,9 @@ export default function ActivityCharts({ details, sport, limits }) {
   const formatSpeed = (v) => `${v.toFixed(1)} km/h`;
   const formatAltitude = (v) => `${Math.round(v)} m`;
   const formatCadence = (v) => `${Math.round(v)} ${sport === "running" ? "spm" : "rpm"}`;
+  const formatVertSpeed = (v) => `${Math.round(v)} m/h`;
   const formatPower = (v) => `${Math.round(v)} W`;
+  const formatRespRate = (v) => `${Math.round(v)} rpm`;
 
   // Average pace = the pace of the average speed (while moving). The mean
   // of the paces themselves would be too slow: 1/x is not linear.
@@ -226,7 +230,7 @@ export default function ActivityCharts({ details, sport, limits }) {
           colorZones={zoned}
           label="Vertical speed"
           color="#3d81e8"
-          format={(v) => `${Math.round(v)} m/h`}
+          format={formatVertSpeed}
           domain={verticalSpeedDomain(rows)}
           // Zero line, and the colors fill the band between it and the curve.
           referenceLines={[{ y: 0, color: "#868e96", solid: true }]}
@@ -259,6 +263,19 @@ export default function ActivityCharts({ details, sport, limits }) {
           color="#e8a33d"
           format={formatPower}
           referenceLines={averageLine(mean(rows, "power"), formatPower)}
+        />
+      )}
+
+      {hasValues(rows, "respiration_rate") && (
+        <SeriesChart
+          title="Respiration Rate"
+          data={rows}
+          dataKey="respiration_rate"
+          colorZones={zoned}
+          label="Respiration Rate"
+          color="#b52dc1"
+          format={formatRespRate}
+          referenceLines={averageLine(mean(rows, "respiration_rate"), formatRespRate)}
         />
       )}
 
