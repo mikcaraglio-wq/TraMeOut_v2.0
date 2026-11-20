@@ -34,6 +34,9 @@ class Athlete(Base):
         back_populates="athlete", cascade="all, delete-orphan"
     )
 
+    weeks: Mapped[list["WeeklySummary"]] = relationship(
+        back_populates="athlete", cascade="all, delete-orphan"
+    )
 
 class Activity(Base):
     __tablename__ = "activities"
@@ -94,8 +97,6 @@ class Activity(Base):
         back_populates="activity", cascade="all, delete-orphan"
     )
 
-
-
 class ActivityRaw(Base):
     """The recording of an activity EXACTLY as the source gave it.
 
@@ -142,3 +143,85 @@ class ActivitySummary(Base):
     data: Mapped[dict] = mapped_column(JSON)
 
     activity: Mapped["Activity"] = relationship(back_populates="summary")
+
+class WeeklySummary(Base):
+        __tablename__ = "weeks"
+
+    # The same (athlete, week) cannot appear twice. 
+    # This protects us from having the same weekly report two times. 
+    # NULL external ids (manual/test activities) never clash.
+    __table_args__ = (
+        UniqueConstraint("athlete_id", "week"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    # Foreign key to athletes.id. index=True makes "all activities of athlete X" fast.
+    athlete_id: Mapped[int] = mapped_column(ForeignKey("athletes.id"), index=True)
+
+    week: Mapped[date] = mapped_column(Date)
+
+    total_time: Mapped[int | None] = mapped_column(default = None)      # total time that week, seconds
+    total_time_running: Mapped[int | None] = mapped_column(default = None)      # total time that week, seconds
+    total_time_cycling: Mapped[int | None] = mapped_column(default = None)      # total time that week, seconds
+    total_time_bc: Mapped[int | None] = mapped_column(default = None)      # total time that week, seconds
+    total_time_Xski: Mapped[int | None] = mapped_column(default = None)      # total time that week, seconds
+    total_time_strength: Mapped[int | None] = mapped_column(default = None)      # total time that week, seconds
+    total_time_flexibility: Mapped[int | None] = mapped_column(default = None)      # total time that week, seconds
+    total_time_climbing: Mapped[int | None] = mapped_column(default = None)      # total time that week, seconds
+    total_time_other: Mapped[int | None] = mapped_column(default = None)      # total time that week, seconds
+
+    number_activities: Mapped[int | None] = mapped_column(default = None)
+    number_activities_running: Mapped[int | None] = mapped_column(default = None)
+    number_activities_cycling: Mapped[int | None] = mapped_column(default = None)
+    number_activities_bc: Mapped[int | None] = mapped_column(default = None)
+    number_activities_Xski: Mapped[int | None] = mapped_column(default = None)
+    number_activities_strength: Mapped[int | None] = mapped_column(default = None)
+    number_activities_flexibility: Mapped[int | None] = mapped_column(default = None)
+    number_activities_climbing: Mapped[int | None] = mapped_column(default = None)
+    number_activities_other: Mapped[int | None] = mapped_column(default = None)
+
+    total_elevationGain: Mapped[float | None] = mapped_column(default = None)
+    total__elevationGain_running: Mapped[float | None] = mapped_column(default = None)
+    total__elevationGain_cycling: Mapped[float | None] = mapped_column(default = None)
+    total__elevationGain_bc: Mapped[float | None] = mapped_column(default = None)
+    total__elevationGain_Xski: Mapped[float | None] = mapped_column(default = None)
+    total__elevationGain_climbing: Mapped[float | None] = mapped_column(default = None)
+    total__elevationGain_other: Mapped[float | None] = mapped_column(default = None)
+
+    z0_time: Mapped[int | None] = mapped_column(default=None)   # total time in z0, seconds
+    z1_time: Mapped[int | None] = mapped_column(default=None)   # total time in z1, seconds
+    z2_time: Mapped[int | None] = mapped_column(default=None)   # total time in z2, seconds
+    z3_time: Mapped[int | None] = mapped_column(default=None)   # total time in z3, seconds
+    z4_time: Mapped[int | None] = mapped_column(default=None)   # total time in z4, seconds
+    z5_time: Mapped[int | None] = mapped_column(default=None)   # total time in z5, seconds
+
+    z0_time_running: Mapped[int | None] = mapped_column(default=None)   # total time in z0, seconds
+    z1_time_running: Mapped[int | None] = mapped_column(default=None)   # total time in z1, seconds
+    z2_time_running: Mapped[int | None] = mapped_column(default=None)   # total time in z2, seconds
+    z3_time_running: Mapped[int | None] = mapped_column(default=None)   # total time in z3, seconds
+    z4_time_running: Mapped[int | None] = mapped_column(default=None)   # total time in z4, seconds
+    z5_time_running: Mapped[int | None] = mapped_column(default=None)   # total time in z5, seconds
+
+    z0_time_cycling: Mapped[int | None] = mapped_column(default=None)   # total time in z0, seconds
+    z1_time_cycling: Mapped[int | None] = mapped_column(default=None)   # total time in z1, seconds
+    z2_time_cycling: Mapped[int | None] = mapped_column(default=None)   # total time in z2, seconds
+    z3_time_cycling: Mapped[int | None] = mapped_column(default=None)   # total time in z3, seconds
+    z4_time_cycling: Mapped[int | None] = mapped_column(default=None)   # total time in z4, seconds
+    z5_time_cycling: Mapped[int | None] = mapped_column(default=None)   # total time in z5, seconds
+
+    z0_time_bc: Mapped[int | None] = mapped_column(default=None)   # total time in z0, seconds
+    z1_time_bc: Mapped[int | None] = mapped_column(default=None)   # total time in z1, seconds
+    z2_time_bc: Mapped[int | None] = mapped_column(default=None)   # total time in z2, seconds
+    z3_time_bc: Mapped[int | None] = mapped_column(default=None)   # total time in z3, seconds
+    z4_time_bc: Mapped[int | None] = mapped_column(default=None)   # total time in z4, seconds
+    z5_time_bc: Mapped[int | None] = mapped_column(default=None)   # total time in z5, seconds
+
+    z0_time_Xski: Mapped[int | None] = mapped_column(default=None)   # total time in z0, seconds
+    z1_time_Xski: Mapped[int | None] = mapped_column(default=None)   # total time in z1, seconds
+    z2_time_Xski: Mapped[int | None] = mapped_column(default=None)   # total time in z2, seconds
+    z3_time_Xski: Mapped[int | None] = mapped_column(default=None)   # total time in z3, seconds
+    z4_time_Xski: Mapped[int | None] = mapped_column(default=None)   # total time in z4, seconds
+    z5_time_Xski: Mapped[int | None] = mapped_column(default=None)   # total time in z5, seconds
+
+    athlete: Mapped["Athlete"] = relationship(back_populates="weeks")
