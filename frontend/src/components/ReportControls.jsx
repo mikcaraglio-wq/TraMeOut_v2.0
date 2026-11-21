@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { recalculateWeekly } from "../api/reports";
+import { recalculateAll } from "../api/reports";
 
 /**
  * The two weekly-report buttons of ONE athlete (home page):
  *  - "Recalculate reports": rebuild every week from all activities
- *  - "Update reports":      recompute from the latest stored week onwards,
+ *  - "Update reports":      recompute from the latest stored week|month|quadrimester|year onwards,
  *                           to pick up activities added by a recent download
  *
  * The backend answers when the calculation is finished, so we only need a
@@ -19,14 +19,14 @@ export default function ReportControls({ athlete }) {
 
   async function handleClick(mode) {
     setBusy(true);
-    setMessage({ text: "Calculating weekly reports...", color: "#555" });
+    setMessage({ text: "Calculating reports...", color: "#555" });
     try {
-      const result = await recalculateWeekly(athlete.id, mode);
+      const result = await recalculateAll(athlete.id, mode);
       setMessage({
         text:
           mode === "all"
-            ? `Weekly reports recalculated: ${result.weeks_written} weeks.`
-            : `Weekly reports updated: ${result.weeks_written} weeks recomputed` +
+            ? `Reports recalculated: ${result.weeks_written} weeks.`
+            : `Reports updated: ${result.weeks_written} weeks recomputed, ${result.months_written} months recomputed` +
               (result.since ? ` (from ${result.since}).` : "."),
         color: "green",
       });

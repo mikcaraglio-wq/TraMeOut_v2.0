@@ -29,7 +29,7 @@ def recalculate_weekly(
     """mode=all: rebuild every week from all activities.
     mode=new: recompute from the latest stored week onwards."""
     get_athlete_or_404(athlete_id, db)
-    return reports_service.recalculate_weekly(db, athlete_id, mode)
+    return reports_service.recalculate_all(db, athlete_id, mode)
 
 
 # One dictionary per week (about 70 numeric fields, named like the columns
@@ -49,3 +49,58 @@ def weekly_report(
     if start is not None and end is not None and start > end:
         raise HTTPException(status_code=400, detail="'start' must not be after 'end'.")
     return reports_service.get_weekly_report(db, athlete_id, start, end)
+
+
+# One dictionary per month (about 70 numeric fields, named like the columns
+# of the months table), so we don't repeat them all in a schema.
+@router.get(
+    "/athletes/{athlete_id}/reports/monthly",
+    response_model=list[dict[str, Any]],
+)
+def monthly_report(
+    athlete_id: int,
+    start: date | None = None,
+    end: date | None = None,
+    db: Session = Depends(get_db),
+):
+    """The monthly rows of a time window (default: the past 18 months)."""
+    get_athlete_or_404(athlete_id, db)
+    if start is not None and end is not None and start > end:
+        raise HTTPException(status_code=400, detail="'start' must not be after 'end'.")
+    return reports_service.get_monthly_report(db, athlete_id, start, end)
+
+# One dictionary per quadrimester (about 70 numeric fields, named like the columns
+# of the quadrimesters table), so we don't repeat them all in a schema.
+@router.get(
+    "/athletes/{athlete_id}/reports/quadrimesterly",
+    response_model=list[dict[str, Any]],
+)
+def quadrimesterly_report(
+    athlete_id: int,
+    start: date | None = None,
+    end: date | None = None,
+    db: Session = Depends(get_db),
+):
+    """The quadrimesterly rows of a time window (default: the past 12 quadrimesters)."""
+    get_athlete_or_404(athlete_id, db)
+    if start is not None and end is not None and start > end:
+        raise HTTPException(status_code=400, detail="'start' must not be after 'end'.")
+    return reports_service.get_quadrimesterly_report(db, athlete_id, start, end)
+
+# One dictionary per year (about 70 numeric fields, named like the columns
+# of the years table), so we don't repeat them all in a schema.
+@router.get(
+    "/athletes/{athlete_id}/reports/yearly",
+    response_model=list[dict[str, Any]],
+)
+def yearly_report(
+    athlete_id: int,
+    start: date | None = None,
+    end: date | None = None,
+    db: Session = Depends(get_db),
+):
+    """The yearly rows of a time window (default: the past 4 years)."""
+    get_athlete_or_404(athlete_id, db)
+    if start is not None and end is not None and start > end:
+        raise HTTPException(status_code=400, detail="'start' must not be after 'end'.")
+    return reports_service.get_yearly_report(db, athlete_id, start, end)

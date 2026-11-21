@@ -1,17 +1,24 @@
 import { useState } from "react";
 import { presetWindow, WEEKLY_PRESETS } from "../utils/report";
 import WeeklyReport from "./WeeklyReport";
+import MonthlyReport from "./MonthlyReport";
+import QuadrimesterlyReport from "./QuadrimesterlyReport";
+import YearlyReport from "./YearlyReport";
 
-// The available reports. To add the monthly or yearly report: write its
-// component (same props as WeeklyReport), add its endpoints in the backend,
-// and add a line here.
+// The available reports.
 const REPORTS = {
   weekly: { label: "Weekly report", Component: WeeklyReport },
+  monthly: { label: "Monthly report", Component: MonthlyReport },
+  quadrimesterly: { label: "Quadrimesterly report", Component: QuadrimesterlyReport },
+  yearly: { label: "Yearly report", Component: YearlyReport },
 };
 
 /**
  * Choose which report to show and for which time window, then show it.
  * The weekly report defaults to the past 4 months.
+ * The monthly report defaults to the past 18 months.
+ * The quadrimesterly report defaults to the past 12 quadrimesters.
+ * The yearly report defaults to the past 4 years.
  */
 export default function ReportSection({ athleteId }) {
   const [reportType, setReportType] = useState("weekly");
