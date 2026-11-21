@@ -19,7 +19,7 @@ function yearLabel(isoDate) {
   });
 }
 
-//**
+/**
  * One bar per year; The bar height is the distance (km) in that year.
  *
  * Props:
