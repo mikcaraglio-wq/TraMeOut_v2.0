@@ -83,6 +83,9 @@ class ReportRecalculation(BaseModel):
     """What a report recalculation did."""
     mode: Literal["all", "new"]
     weeks_written: int
+    months_written: int
+    quadrimesters_written: int
+    years_written: int
     since: date | None  # first Monday that was rebuilt (None = everything)
 
 

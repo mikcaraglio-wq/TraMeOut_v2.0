@@ -18,10 +18,10 @@ router = APIRouter(tags=["reports"])
 
 
 @router.post(
-    "/athletes/{athlete_id}/reports/weekly/recalculate",
+    "/athletes/{athlete_id}/reports/all/recalculate",
     response_model=schemas.ReportRecalculation,
 )
-def recalculate_weekly(
+def recalculate_all(
     athlete_id: int,
     mode: Literal["all", "new"] = "new",
     db: Session = Depends(get_db),

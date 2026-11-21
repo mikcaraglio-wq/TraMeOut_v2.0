@@ -29,7 +29,7 @@ function yearLabel(isoDate) {
 export default function ElevationYearChart({ years, suffix }) {
   const data = elevationBars(years, suffix).map((bar) => ({
     ...bar,
-    label: yearLabel(bar.year),
+    label: yearLabel(bar.period),
   }));
 
   return (

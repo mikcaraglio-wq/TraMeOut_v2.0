@@ -38,6 +38,18 @@ class Athlete(Base):
         back_populates="athlete", cascade="all, delete-orphan"
     )
 
+    months: Mapped[list["MonthlySummary"]] = relationship(
+        back_populates="athlete", cascade="all, delete-orphan"
+    )
+
+    quadrimesters: Mapped[list["QuadrimesterlySummary"]] = relationship(
+        back_populates="athlete", cascade="all, delete-orphan"
+    )
+
+    years: Mapped[list["YearlySummary"]] = relationship(
+        back_populates="athlete", cascade="all, delete-orphan"
+    )
+
 class Activity(Base):
     __tablename__ = "activities"
 
@@ -338,14 +350,14 @@ class MonthlySummary(Base):
 
     athlete: Mapped["Athlete"] = relationship(back_populates="months")
 
-class QuadimesterlySummary(Base):
-    __tablename__ = "quadimesters"
+class QuadrimesterlySummary(Base):
+    __tablename__ = "quadrimesters"
 
-    # The same (athlete, quadimester) cannot appear twice. 
-    # This protects us from having the same quadimesterly report two times. 
+    # The same (athlete, quadrimester) cannot appear twice. 
+    # This protects us from having the same quadrimesterly report two times. 
     # NULL external ids (manual/test activities) never clash.
     __table_args__ = (
-        UniqueConstraint("athlete_id", "quadimester"),
+        UniqueConstraint("athlete_id", "quadrimester"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -353,17 +365,17 @@ class QuadimesterlySummary(Base):
     # Foreign key to athletes.id. index=True makes "all activities of athlete X" fast.
     athlete_id: Mapped[int] = mapped_column(ForeignKey("athletes.id"), index=True)
 
-    quadimester: Mapped[date] = mapped_column(Date)
+    quadrimester: Mapped[date] = mapped_column(Date)
 
-    total_time: Mapped[int | None] = mapped_column(default = None)      # total time that quadimester, seconds
-    total_time_running: Mapped[int | None] = mapped_column(default = None)      # total time that quadimester, seconds
-    total_time_cycling: Mapped[int | None] = mapped_column(default = None)      # total time that quadimester, seconds
-    total_time_bc: Mapped[int | None] = mapped_column(default = None)      # total time that quadimester, seconds
-    total_time_Xski: Mapped[int | None] = mapped_column(default = None)      # total time that quadimester, seconds
-    total_time_strength: Mapped[int | None] = mapped_column(default = None)      # total time that quadimester, seconds
-    total_time_flexibility: Mapped[int | None] = mapped_column(default = None)      # total time that quadimester, seconds
-    total_time_climbing: Mapped[int | None] = mapped_column(default = None)      # total time that quadimester, seconds
-    total_time_other: Mapped[int | None] = mapped_column(default = None)      # total time that quadimester, seconds
+    total_time: Mapped[int | None] = mapped_column(default = None)      # total time that quadrimester, seconds
+    total_time_running: Mapped[int | None] = mapped_column(default = None)      # total time that quadrimester, seconds
+    total_time_cycling: Mapped[int | None] = mapped_column(default = None)      # total time that quadrimester, seconds
+    total_time_bc: Mapped[int | None] = mapped_column(default = None)      # total time that quadrimester, seconds
+    total_time_Xski: Mapped[int | None] = mapped_column(default = None)      # total time that quadrimester, seconds
+    total_time_strength: Mapped[int | None] = mapped_column(default = None)      # total time that quadrimester, seconds
+    total_time_flexibility: Mapped[int | None] = mapped_column(default = None)      # total time that quadrimester, seconds
+    total_time_climbing: Mapped[int | None] = mapped_column(default = None)      # total time that quadrimester, seconds
+    total_time_other: Mapped[int | None] = mapped_column(default = None)      # total time that quadrimester, seconds
 
     number_activities: Mapped[int | None] = mapped_column(default = None)
     number_activities_running: Mapped[int | None] = mapped_column(default = None)
@@ -433,7 +445,7 @@ class QuadimesterlySummary(Base):
     z4_time_other: Mapped[int | None] = mapped_column(default=None)   # total time in z4, seconds
     z5_time_other: Mapped[int | None] = mapped_column(default=None)   # total time in z5, seconds
 
-    athlete: Mapped["Athlete"] = relationship(back_populates="quadimesters")
+    athlete: Mapped["Athlete"] = relationship(back_populates="quadrimesters")
 
 class YearlySummary(Base):
     __tablename__ = "years"

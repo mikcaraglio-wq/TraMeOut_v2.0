@@ -31,7 +31,7 @@ function weekLabel(isoDate) {
 export default function DistanceWeekChart({ weeks, suffix }) {
   const data = distanceBars(weeks, suffix).map((bar) => ({
     ...bar,
-    label: weekLabel(bar.week),
+    label: weekLabel(bar.period),
   }));
 
   return (

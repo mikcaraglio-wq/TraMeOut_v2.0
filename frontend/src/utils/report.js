@@ -39,12 +39,50 @@ export function sumWeeks(weeks) {
   const totals = {};
   for (const week of weeks) {
     for (const [field, value] of Object.entries(week)) {
-      if (field === "week") continue;
+      if (field === "period") continue;
       totals[field] = (totals[field] ?? 0) + (value ?? 0);
     }
   }
   return totals;
 }
+
+/** Sums the monthly rows: { field: total over the months } for every numeric field. */
+export function sumMonths(months) {
+  const totals = {};
+  for (const month of months) {
+    for (const [field, value] of Object.entries(month)) {
+      if (field === "period") continue;
+      totals[field] = (totals[field] ?? 0) + (value ?? 0);
+    }
+  }
+  return totals;
+}
+
+/** Sums the quadrimesterly rows: { field: total over the quadrimesters } for every numeric field. */
+export function sumQuadrimesters(quadrimesters) {
+  const totals = {};
+  for (const quadrimester of quadrimesters) {
+    for (const [field, value] of Object.entries(quadrimester)) {
+      if (field === "period") continue;
+      totals[field] = (totals[field] ?? 0) + (value ?? 0);
+    }
+  }
+  return totals;
+}
+
+/** Sums the yearly rows: { field: total over the years } for every numeric field. */
+export function sumYears(years) {
+  const totals = {};
+  for (const year of years) {
+    for (const [field, value] of Object.entries(year)) {
+      if (field === "period") continue;
+      totals[field] = (totals[field] ?? 0) + (value ?? 0);
+    }
+  }
+  return totals;
+}
+
+
 
 /**
  * Pie data: time of each activity class. The whole is the total time, so
@@ -67,18 +105,18 @@ export const ZONE_SPORTS = SPORT_COLUMNS.filter((c) =>
  * `nohr`, the hours of that week without zone data (no recording, no heart
  * rate or no thresholds), so a bar always adds up to the real time.
  */
-export function zoneBars(weeks, suffix) {
-  return weeks.map((week) => {
+export function zoneBars(periods, suffix) {
+  return periods.map((period) => {
     const hours = {};
     let zoned = 0;
     for (const zone of ZONES) {
-      const seconds = week[zoneField(zone.id, suffix)] ?? 0;
+      const seconds = period[zoneField(zone.id, suffix)] ?? 0;
       hours[`z${zone.id}`] = seconds / 3600;
       zoned += seconds;
     }
-    const total = week[timeField(suffix)] ?? 0;
+    const total = period[timeField(suffix)] ?? 0;
     return {
-      week: week.week,
+      period: period.period,
       ...hours,
       nohr: Math.max(0, total - zoned) / 3600,
     };
@@ -88,21 +126,21 @@ export function zoneBars(weeks, suffix) {
 /**
  * Bar chart data: one object per week. The bar height is the distance
  */
-export function distanceBars(weeks, suffix) {
-  return weeks.map((week) => {
-    const total_m = week[distanceField(suffix)] ?? 0;
+export function distanceBars(periods, suffix) {
+  return periods.map((period) => {
+    const total_m = period[distanceField(suffix)] ?? 0;
     return {
-      week: week.week,
+      period: period.period,
       distance: total_m/1000.,
     };
   });
 }
 
-export function elevationBars(weeks, suffix) {
-  return weeks.map((week) => {
-    const total_m = week[elevationField(suffix)] ?? 0;
+export function elevationBars(periods, suffix) {
+  return periods.map((period) => {
+    const total_m = period[elevationField(suffix)] ?? 0;
     return {
-      week: week.week,
+      period: period.period,
       elevation: total_m,
     };
   });
@@ -130,6 +168,35 @@ export const WEEKLY_PRESETS = [
   { id: "24m", label: "Past 2 years" },
   { id: "custom", label: "Custom" },
 ];
+
+export const MONTHLY_PRESETS = [
+  { id: "12m", label: "Past year" },
+  { id: "18m", label: "Past 1.5 years" },
+  { id: "24m", label: "Past 2 years" },
+  { id: "30m", label: "Past 2.5 yearss" },
+  { id: "36m", label: "Past 3 years" },
+  { id: "custom", label: "Custom" },
+];
+
+export const QUADRIMESTERLY_PRESETS = [
+  { id: "12m", label: "Past year" },
+  { id: "24m", label: "Past 2 years" },
+  { id: "36m", label: "Past 3 years" },
+  { id: "48m", label: "Past 4 years" },
+  { id: "60m", label: "Past 5 years" },
+  { id: "custom", label: "Custom" },
+];
+
+export const YEARLY_PRESETS = [
+  { id: "3y", label: "Past 3 years" },
+  { id: "4y", label: "Past 4 years" },
+  { id: "5y", label: "Past 5 years" },
+  { id: "6y", label: "Past 6 years" },
+  { id: "7y", label: "Past 7 years" },
+  { id: "custom", label: "Custom" },
+];
+
+
 
 /** { start, end } ("YYYY-MM-DD") of a preset, ending today. */
 export function presetWindow(presetId, today = new Date()) {

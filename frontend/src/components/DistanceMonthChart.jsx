@@ -31,7 +31,7 @@ function monthLabel(isoDate) {
 export default function DistanceMonthChart({ months, suffix }) {
   const data = distanceBars(months, suffix).map((bar) => ({
     ...bar,
-    label: monthLabel(bar.month),
+    label: monthLabel(bar.period),
   }));
 
   return (

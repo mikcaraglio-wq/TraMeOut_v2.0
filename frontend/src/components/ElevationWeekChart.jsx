@@ -11,13 +11,13 @@ import {
 import { formatElevationGain } from "../utils/format";
 import { elevationBars } from "../utils/report";
 
-// "2025-03-10" -> "Mar 25". Built by hand: new Date("2025-03-10") would be
+// "2025-03-10" -> "10 Mar". Built by hand: new Date("2025-03-10") would be
 // read as UTC and could show the previous day (see utils/dates.js).
-function monthLabel(isoDate) {
+function weekLabel(isoDate) {
   const [year, month, day] = isoDate.split("-").map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString("en-US", {
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+    day: "numeric",
     month: "short",
-    year: "2-digit",
   });
 }
 
@@ -28,10 +28,10 @@ function monthLabel(isoDate) {
  *  - months:  the monthly rows from the API
  *  - suffix: which sport to draw (null = all sports)
  */
-export default function ElevationMonthChart({ months, suffix }) {
-  const data = elevationBars(months, suffix).map((bar) => ({
+export default function ElevationWeekChart({ weeks, suffix }) {
+  const data = elevationBars(weeks, suffix).map((bar) => ({
     ...bar,
-    label: monthLabel(bar.month),
+    label: weekLabel(bar.period),
   }));
 
   return (
@@ -43,7 +43,7 @@ export default function ElevationMonthChart({ months, suffix }) {
           <YAxis label={{ value: "Elevation Gain (m)", angle: -90, position: "insideLeft", style: {textAnchor: 'middle'} }} />
           <Tooltip
             labelFormatter={(label, items) =>
-              `Month of ${items?.[0]?.payload?.month ?? label}`
+              `Week of ${items?.[0]?.payload?.week ?? label}`
             }
             formatter={(elevation) => formatElevationGain(elevation)}
           />

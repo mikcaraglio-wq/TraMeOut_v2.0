@@ -34,7 +34,7 @@ function weekLabel(isoDate) {
 export default function ZoneWeeksChart({ weeks, suffix }) {
   const data = zoneBars(weeks, suffix).map((bar) => ({
     ...bar,
-    label: weekLabel(bar.week),
+    label: weekLabel(bar.period),
   }));
 
   return (

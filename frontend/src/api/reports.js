@@ -9,7 +9,7 @@ export const getWeeklyReport = (athleteId, start, end) =>
 export const getMonthlyReport = (athleteId, start, end) =>
   request(`/athletes/${athleteId}/reports/monthly?start=${start}&end=${end}`);
 
-export const getQuadimesterlyReport = (athleteId, start, end) =>
+export const getQuadrimesterlyReport = (athleteId, start, end) =>
   request(`/athletes/${athleteId}/reports/quadrimesterly?start=${start}&end=${end}`);
 
 export const getYearlyReport = (athleteId, start, end) =>

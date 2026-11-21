@@ -4,9 +4,9 @@ import { useFetch } from "../hooks/useFetch";
 import { classSlices, sumMonths, timeField, ZONE_SPORTS } from "../utils/report";
 import ClassPie from "./ClassPie";
 import ReportTable from "./ReportTable";
-import ZoneWeeksChart from "./ZoneWeeksChart";
-import DistanceWeekChart from "./DistanceWeekChart";
-import ElevationWeekChart from "./ElevationWeekChart";
+import ZoneMonthsChart from "./ZoneMonthsChart";
+import DistanceMonthChart from "./DistanceMonthChart";
+import ElevationMonthChart from "./ElevationMonthChart";
 
 /**
  * The monthly report of one athlete for a time window: numbers table,
@@ -44,7 +44,7 @@ export default function MonthlyReport({ athleteId, start, end }) {
 
   return (
     <>
-      <h3>Totals ({weeks.length} months)</h3>
+      <h3>Totals ({months.length} months)</h3>
       <ReportTable totals={totals} />
 
       <h3>Time per activity class</h3>
@@ -64,11 +64,11 @@ export default function MonthlyReport({ athleteId, start, end }) {
           ))}
         </select>
       </h3>
-      <ZoneWeeksChart months={months} suffix={sport.suffix} />
+      <ZoneMonthsChart months={months} suffix={sport.suffix} />
 
-      <DistanceWeekChart months={months} suffix={sport.suffix} />
+      <DistanceMonthChart months={months} suffix={sport.suffix} />
 
-      <ElevationWeekChart months={months} suffix={sport.suffix} />
+      <ElevationMonthChart months={months} suffix={sport.suffix} />
 
     </>
   );

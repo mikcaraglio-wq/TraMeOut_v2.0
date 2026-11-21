@@ -28,7 +28,7 @@ function yearLabel(isoDate) {
 export default function DistanceYearChart({ years, suffix }) {
   const data = distanceBars(years, suffix).map((bar) => ({
     ...bar,
-    label: yearLabel(bar.year),
+    label: yearLabel(bar.period),
   }));
 
   return (

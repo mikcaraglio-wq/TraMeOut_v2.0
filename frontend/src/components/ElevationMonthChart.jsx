@@ -31,7 +31,7 @@ function monthLabel(isoDate) {
 export default function ElevationMonthChart({ months, suffix }) {
   const data = elevationBars(months, suffix).map((bar) => ({
     ...bar,
-    label: monthLabel(bar.month),
+    label: monthLabel(bar.period),
   }));
 
   return (

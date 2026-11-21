@@ -31,7 +31,7 @@ function quadrimesterLabel(isoDate) {
 export default function DistanceQuadrimesterChart({ quadrimesters, suffix }) {
   const data = distanceBars(quadrimesters, suffix).map((bar) => ({
     ...bar,
-    label: quadrimesterLabel(bar.quadrimester),
+    label: quadrimesterLabel(bar.period),
   }));
 
   return (

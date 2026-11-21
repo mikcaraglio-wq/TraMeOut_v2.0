@@ -561,7 +561,7 @@ def recalculate_yearly(db: Session, athlete_id: int, mode: str) -> dict:
 
     years = compute_years(db, athlete_id, since)
 
-    stale = delete(M).where(Y.athlete_id == athlete_id)
+    stale = delete(Y).where(Y.athlete_id == athlete_id)
     if since is not None:
         stale = stale.where(Y.year >= since)
     db.execute(stale)
@@ -611,7 +611,7 @@ def get_weekly_report(
             name: (getattr(row, name) or 0) if row is not None else 0
             for name in FIELD_NAMES
         }
-        report.append({"week": monday.isoformat(), **values})
+        report.append({"period": monday.isoformat(), **values})
     return report
 
 def get_monthly_report(
@@ -642,7 +642,7 @@ def get_monthly_report(
             name: (getattr(row, name) or 0) if row is not None else 0
             for name in FIELD_NAMES
         }
-        report.append({"month": first_month_day.isoformat(), **values})
+        report.append({"period": first_month_day.isoformat(), **values})
     return report
 
 def get_quadrimesterly_report(
@@ -673,7 +673,7 @@ def get_quadrimesterly_report(
             name: (getattr(row, name) or 0) if row is not None else 0
             for name in FIELD_NAMES
         }
-        report.append({"quadrimester": first_quadrimester_day.isoformat(), **values})
+        report.append({"period": first_quadrimester_day.isoformat(), **values})
     return report
 
 def get_yearly_report(
@@ -704,5 +704,5 @@ def get_yearly_report(
             name: (getattr(row, name) or 0) if row is not None else 0
             for name in FIELD_NAMES
         }
-        report.append({"year": first_year_day.isoformat(), **values})
+        report.append({"period": first_year_day.isoformat(), **values})
     return report

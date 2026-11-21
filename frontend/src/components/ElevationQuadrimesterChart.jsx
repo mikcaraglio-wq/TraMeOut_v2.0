@@ -31,7 +31,7 @@ function quadrimesterLabel(isoDate) {
 export default function ElevationQuadrimesterChart({ quadrimesters, suffix }) {
   const data = elevationBars(quadrimesters, suffix).map((bar) => ({
     ...bar,
-    label: quadrimesterLabel(bar.quadrimester),
+    label: quadrimesterLabel(bar.period),
   }));
 
   return (
