@@ -51,7 +51,7 @@ export default function WeeklyReport({ athleteId, start, end }) {
       <ClassPie slices={classSlices(totals)} totalS={totalS} />
 
       <h3>
-        Time in heart-rate zones and distance per week{" "}
+        Time in heart-rate zones, distance, and elevation gain per week{" "}
         <select
           value={zoneSport}
           onChange={(e) => setZoneSport(e.target.value)}

@@ -14,7 +14,7 @@ import { distanceBars } from "../utils/report";
 function yearLabel(isoDate) {
   const [year, month, day] = isoDate.split("-").map(Number);
   return new Date(year, month - 1, day).toLocaleDateString("en-US", {
-    year: "4-digit",
+    year: "numeric",
   });
 }
 

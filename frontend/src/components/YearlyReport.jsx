@@ -51,7 +51,7 @@ export default function YearlyReport({ athleteId, start, end }) {
       <ClassPie slices={classSlices(totals)} totalS={totalS} />
 
       <h3>
-        Time in heart-rate zones and distance per year{" "}
+        Time in heart-rate zones, distance, and elevation gain per year{" "}
         <select
           value={zoneSport}
           onChange={(e) => setZoneSport(e.target.value)}
