@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { classSlices, presetWindow, sumWeeks, zoneBars } from "./report";
-
+ 
 describe("sumWeeks", () => {
   it("adds every field over the weeks and ignores the date", () => {
     const totals = sumWeeks([
@@ -10,7 +10,7 @@ describe("sumWeeks", () => {
     expect(totals).toEqual({ total_time: 150, z1_time: 10 });
   });
 });
-
+ 
 describe("classSlices", () => {
   it("makes a slice per class with time, leaving out the empty ones", () => {
     const slices = classSlices({
@@ -25,7 +25,7 @@ describe("classSlices", () => {
     ]);
   });
 });
-
+ 
 describe("zoneBars", () => {
   it("converts to hours and keeps the time without zone data", () => {
     const [bar] = zoneBars(
@@ -36,7 +36,7 @@ describe("zoneBars", () => {
     expect(bar.z3).toBe(0.5);
     expect(bar.nohr).toBe(0.5);
   });
-
+ 
   it("reads the columns of a sport", () => {
     const [bar] = zoneBars(
       [{ week: "x", total_time_bc: 3600, z4_time_bc: 3600, z4_time: 9999 }],
@@ -46,11 +46,12 @@ describe("zoneBars", () => {
     expect(bar.nohr).toBe(0);
   });
 });
-
+ 
 describe("presetWindow", () => {
   const today = new Date(2025, 4, 31); // 31 May 2025
   it("goes back by months and by weeks", () => {
     expect(presetWindow("4m", today)).toEqual({ start: "2025-01-31", end: "2025-05-31" });
     expect(presetWindow("8w", today)).toEqual({ start: "2025-04-05", end: "2025-05-31" });
+    expect(presetWindow("3y", today)).toEqual({ start: "2022-05-31", end: "2025-05-31" });
   });
 });

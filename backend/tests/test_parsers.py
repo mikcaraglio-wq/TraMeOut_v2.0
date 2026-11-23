@@ -59,6 +59,30 @@ def test_garmin_json_translation():
     assert d.power == [None, None]
 
 
+def test_garmin_json_reads_the_other_channels():
+    payload = {
+        "metricDescriptors": [
+            {"metricsIndex": 0, "key": "directTimestamp"},
+            {"metricsIndex": 1, "key": "directElevation"},
+            {"metricsIndex": 2, "key": "sumDistance"},
+            {"metricsIndex": 3, "key": "directPower"},
+            {"metricsIndex": 4, "key": "directRespirationRate"},
+            {"metricsIndex": 5, "key": "directVerticalSpeed"},
+        ],
+        "activityDetailMetrics": [
+            {"metrics": [1_000_000, 1500.04, 0.0, 210.4, 22.0, 0.04]},
+            {"metrics": [1_001_000, 1500.96, 2.56, 215.6, 23.0, 0.26]},
+        ],
+    }
+    d = details_from_payload(payload)
+
+    assert d.altitude_m == [1500.0, 1501.0]   # 1 decimal
+    assert d.distance_m == [0.0, 2.6]
+    assert d.power == [210, 216]              # rounded to int
+    assert d.respiration_rate == [22, 23]
+    assert d.vertical_speed == [0.0, 0.3]
+
+
 def test_bike_cadence_is_used_when_there_is_no_run_cadence():
     payload = {
         "metricDescriptors": [

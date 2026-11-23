@@ -38,8 +38,8 @@ def sync_athlete(
         models.Activity.source == provider.name,
     )
 
-    # since = None
-    since = datetime.now() - timedelta(days=30)
+    since = None
+    # since = datetime.now() - timedelta(days=30)
     if only_new:
         # Latest start time we already have from THIS provider (None if none).
         since = db.scalar(select(func.max(models.Activity.start_time)).where(*same_source))

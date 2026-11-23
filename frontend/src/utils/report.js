@@ -5,7 +5,7 @@
 // whose keys are the columns of the `weeks` table (see models.py).
 import { monthsBefore, daysBefore, toIsoDate } from "./dates";
 import { ZONES } from "./zones";
-
+ 
 /**
  * The columns of the report: suffix = how the sport appears in the field
  * names (null = total over all sports). `color` is used by the pie chart.
@@ -21,7 +21,7 @@ export const SPORT_COLUMNS = [
   { key: "climbing", label: "Climbing", suffix: "climbing", color: "#a9803f" },
   { key: "other", label: "Other", suffix: "other", color: "#adb5bd" },
 ];
-
+ 
 // Field names, as in models.py (suffix null = total).
 export const timeField = (suffix) =>
   suffix === null ? "total_time" : `total_time_${suffix}`;
@@ -33,7 +33,7 @@ export const elevationField = (suffix) =>
   suffix === null ? "total_elevationGain" : `total_elevationGain_${suffix}`;
 export const zoneField = (zone, suffix) =>
   suffix === null ? `z${zone}_time` : `z${zone}_time_${suffix}`;
-
+ 
 /** Sums the weekly rows: { field: total over the weeks } for every numeric field. */
 export function sumWeeks(weeks) {
   const totals = {};
@@ -45,7 +45,7 @@ export function sumWeeks(weeks) {
   }
   return totals;
 }
-
+ 
 /** Sums the monthly rows: { field: total over the months } for every numeric field. */
 export function sumMonths(months) {
   const totals = {};
@@ -57,7 +57,7 @@ export function sumMonths(months) {
   }
   return totals;
 }
-
+ 
 /** Sums the quadrimesterly rows: { field: total over the quadrimesters } for every numeric field. */
 export function sumQuadrimesters(quadrimesters) {
   const totals = {};
@@ -69,7 +69,7 @@ export function sumQuadrimesters(quadrimesters) {
   }
   return totals;
 }
-
+ 
 /** Sums the yearly rows: { field: total over the years } for every numeric field. */
 export function sumYears(years) {
   const totals = {};
@@ -81,9 +81,9 @@ export function sumYears(years) {
   }
   return totals;
 }
-
-
-
+ 
+ 
+ 
 /**
  * Pie data: time of each activity class. The whole is the total time, so
  * every class (strength, climbing... included) gets its slice and the
@@ -94,12 +94,12 @@ export function classSlices(totals) {
     .map((c) => ({ key: c.key, name: c.label, value: totals[timeField(c.suffix)] ?? 0, fill: c.color }))
     .filter((slice) => slice.value > 0);
 }
-
+ 
 /** The sports that have heart-rate zone columns (strength etc. do not). */
 export const ZONE_SPORTS = SPORT_COLUMNS.filter((c) =>
   ["total", "running", "cycling", "bc", "Xski", "other"].includes(c.key)
 );
-
+ 
 /**
  * Bar chart data: one object per week with the hours in each zone, plus
  * `nohr`, the hours of that week without zone data (no recording, no heart
@@ -122,7 +122,7 @@ export function zoneBars(periods, suffix) {
     };
   });
 }
-
+ 
 /**
  * Bar chart data: one object per week. The bar height is the distance
  */
@@ -135,7 +135,7 @@ export function distanceBars(periods, suffix) {
     };
   });
 }
-
+ 
 export function elevationBars(periods, suffix) {
   return periods.map((period) => {
     const total_m = period[elevationField(suffix)] ?? 0;
@@ -145,7 +145,7 @@ export function elevationBars(periods, suffix) {
     };
   });
 }
-
+ 
 /** Rows of the numbers table: label + how to read the field of a sport. */
 export const TABLE_ROWS = [
   { label: "Time", field: timeField, kind: "duration" },
@@ -159,7 +159,7 @@ export const TABLE_ROWS = [
     color: zone.color,
   })),
 ];
-
+ 
 export const WEEKLY_PRESETS = [
   { id: "8w", label: "Past 8 weeks" },
   { id: "4m", label: "Past 4 months" },
@@ -168,16 +168,16 @@ export const WEEKLY_PRESETS = [
   { id: "24m", label: "Past 2 years" },
   { id: "custom", label: "Custom" },
 ];
-
+ 
 export const MONTHLY_PRESETS = [
   { id: "12m", label: "Past year" },
   { id: "18m", label: "Past 1.5 years" },
   { id: "24m", label: "Past 2 years" },
-  { id: "30m", label: "Past 2.5 yearss" },
+  { id: "30m", label: "Past 2.5 years" },
   { id: "36m", label: "Past 3 years" },
   { id: "custom", label: "Custom" },
 ];
-
+ 
 export const QUADRIMESTERLY_PRESETS = [
   { id: "12m", label: "Past year" },
   { id: "24m", label: "Past 2 years" },
@@ -186,7 +186,7 @@ export const QUADRIMESTERLY_PRESETS = [
   { id: "60m", label: "Past 5 years" },
   { id: "custom", label: "Custom" },
 ];
-
+ 
 export const YEARLY_PRESETS = [
   { id: "3y", label: "Past 3 years" },
   { id: "4y", label: "Past 4 years" },
@@ -195,14 +195,15 @@ export const YEARLY_PRESETS = [
   { id: "7y", label: "Past 7 years" },
   { id: "custom", label: "Custom" },
 ];
-
-
-
+ 
+ 
+ 
 /** { start, end } ("YYYY-MM-DD") of a preset, ending today. */
 export function presetWindow(presetId, today = new Date()) {
-  const start =
-    presetId === "8w"
-      ? daysBefore(56, today)
-      : monthsBefore(Number.parseInt(presetId, 10), today);
+  const amount = Number.parseInt(presetId, 10);
+  let start;
+  if (presetId === "8w") start = daysBefore(56, today);
+  else if (presetId.endsWith("y")) start = monthsBefore(amount * 12, today); // "3y" = 3 years
+  else start = monthsBefore(amount, today); // "4m" = 4 months
   return { start: toIsoDate(start), end: toIsoDate(today) };
 }

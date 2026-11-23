@@ -3,6 +3,7 @@ from sqlalchemy import func, select
 
 from app import models
 from app.providers import garmin
+from app.services import download
 from tests.helpers import add_activity
 
 ATHLETE = {"name": "Anna", "sex": "F", "birth_date": "1995-04-12"}
@@ -35,9 +36,14 @@ def test_invalid_sex_is_rejected(client):
 
 def test_unknown_athlete_gives_404(client):
     assert client.get("/athletes/999").status_code == 404
-    assert client.get("/athletes/999/stats").status_code == 404
     assert client.get("/athletes/999/activities").status_code == 404
     assert client.get("/athletes/999/sync/status").status_code == 404
+
+
+def test_athlete_heart_rates_must_be_plausible(client):
+    assert client.post("/athletes", json={**ATHLETE, "max_hr": 300}).status_code == 422
+    assert client.post("/athletes", json={**ATHLETE, "max_hr": 0}).status_code == 422
+    assert client.post("/athletes", json={**ATHLETE, "max_hr": 190}).status_code == 201
 
 
 def test_unknown_activity_gives_404(client):
@@ -60,7 +66,20 @@ def test_sync_with_unknown_provider_gives_400(client):
     assert response.status_code == 400
 
 
-def test_sync_with_fake_provider_then_stats(client):
+def test_sync_of_unknown_athlete_gives_404(client):
+    assert client.post("/athletes/999/sync?provider=fake").status_code == 404
+
+
+def test_second_sync_while_one_is_running_gives_409(client):
+    athlete = client.post("/athletes", json=ATHLETE).json()
+    download.begin(athlete["id"])  # as if a download were in progress
+
+    response = client.post(f"/athletes/{athlete['id']}/sync?provider=fake")
+
+    assert response.status_code == 409
+
+
+def test_sync_with_fake_provider_then_activities(client):
     athlete = client.post("/athletes", json=ATHLETE).json()
     response = client.post(f"/athletes/{athlete['id']}/sync?mode=all&provider=fake")
     assert response.status_code == 202  # accepted: the work runs in background
@@ -72,8 +91,21 @@ def test_sync_with_fake_provider_then_stats(client):
     assert status["added"] > 0
     assert status["done"] == status["total"] == status["added"]  # all recordings too
 
-    stats = client.get(f"/athletes/{athlete['id']}/stats").json()
-    assert stats["activity_count"] == status["added"]
+    activities = client.get(f"/athletes/{athlete['id']}/activities").json()
+    assert len(activities) == status["added"]
+
+
+def test_get_one_activity(client):
+    athlete = client.post("/athletes", json=ATHLETE).json()
+    client.post(f"/athletes/{athlete['id']}/sync?mode=all&provider=fake")
+
+    response = client.get(f"/activities/{first_activity_id(client, athlete['id'])}")
+
+    assert response.status_code == 200
+    activity = response.json()
+    assert activity["athlete_id"] == athlete["id"]
+    assert activity["source"] == "fake"
+    assert activity["sport_category"] in {"running", "cycling", "other"}
 
 
 def test_garmin_not_connected_is_reported_in_the_status(client, monkeypatch, tmp_path):

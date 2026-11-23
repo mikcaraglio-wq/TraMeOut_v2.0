@@ -21,6 +21,7 @@ def add_activity(
             source="test",
             name=f"{sport} test",
             sport=sport,
+            sport_category=sport,
             start_time=start,
             duration_s=duration_s,
         )

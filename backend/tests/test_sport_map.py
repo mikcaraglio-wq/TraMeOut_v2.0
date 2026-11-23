@@ -14,7 +14,6 @@ from app.providers.garmin_sports import (
     SPORT_MAP,
     sport_for,
 )
-from app.services.stats import RUNNING
 from app.sports import SPORTS
 
 # Snapshot of the activity types Garmin reported (from get_activity_types).
@@ -79,9 +78,10 @@ def test_legacy_types_are_not_in_garmins_current_list():
     assert not keys_of(LEGACY_TYPES) & GARMIN_TYPE_KEYS
 
 
-def test_running_is_part_of_our_vocabulary():
-    # services/stats.py counts "running time" using this exact name.
-    assert RUNNING in SPORTS
+def test_sports_used_by_the_reports_are_part_of_our_vocabulary():
+    # services/reports.py has one set of columns per sport; this test
+    # (and test_every_sport_has_a_suffix) keeps the two lists in step.
+    assert {"running", "cycling", "backcountry_skiing"} <= set(SPORTS)
 
 
 def test_unknown_or_missing_type_falls_back_to_other():

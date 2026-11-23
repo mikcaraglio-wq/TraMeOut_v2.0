@@ -145,7 +145,7 @@ class GarminProvider(ActivityProvider):
             name=item.get("activityName") or "Activity",
             sport= type_key,
             sport_category= sport_for(type_key),
-            description = None,
+            description = item.get("description") or None,
             # "2025-03-14 07:30:00": the LOCAL start time, as we store it.
             start_time=datetime.strptime(item["startTimeLocal"], "%Y-%m-%d %H:%M:%S"),
             duration_s=int(round(item["duration"])),  # arrives as float
