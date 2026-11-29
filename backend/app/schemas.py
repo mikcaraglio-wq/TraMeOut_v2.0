@@ -36,32 +36,37 @@ class AthleteRead(AthleteBase):
 
 # ---------- Activities ---------- 
 
-class ActivityRead(BaseModel):
-    """What the API returns for an activity summary."""
-    id: int
+class ActivityBase(BaseModel):
+    """Fields shared by creation and reading."""
     athlete_id: int
-    source: str
-    name: str
-    sport: str
-    sport_category: str
-    description: str
+    source: str = Field(min_length=1, max_length=20)
+    name: str = Field(min_length=1, max_length=200)
+    sport: str = Field(min_length=1, max_length=30)
+    sport_category: str = Field(min_length=0, max_length=30, default="")
+    description: str = Field(min_length=1, max_length=400)
     start_time: datetime
     duration_s: int
-    distance_m: float | None
-    elevationGain_m: float | None
-    avg_hr: int | None
-    z5_threshold_hr: int | None
-    z4_threshold_hr: int | None
-    z3_threshold_hr: int | None
-    z2_threshold_hr: int | None
-    z1_threshold_hr: int | None
-    z0_threshold_hr: int | None
+    distance_m: float | None = Field(default=None)
+    elevationGain_m: float | None = Field(default=None)
+    avg_hr: int | None = Field(default=None, gt=0, lt=260)
+    z5_threshold_hr: int | None = Field(default=None, gt=0, lt=260)
+    z4_threshold_hr: int | None = Field(default=None, gt=0, lt=260)
+    z3_threshold_hr: int | None = Field(default=None, gt=0, lt=260)
+    z2_threshold_hr: int | None = Field(default=None, gt=0, lt=260)
+    z1_threshold_hr: int | None = Field(default=None, gt=0, lt=260)
+    z0_threshold_hr: int | None = Field(default=None, gt=0, lt=260)
 
+class ActivityCreate(ActivityBase):
+    """Body of POST /activities and PUT /activities/{id}."""
+    pass
+
+class ActivityRead(AthleteBase):
+    """What the API returns: the base fields plus the database id."""
+    id: int
+
+    # Allows building this schema directly from a SQLAlchemy object.
     model_config = ConfigDict(from_attributes=True)
 
-class ActivityCreate(BaseModel):
-    name: str = Field(min_length=1, max_length=100)
-    description: str = Field(min_length=1, max_length=400)
 
 
 class ActivityDetailRead(BaseModel):
