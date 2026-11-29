@@ -1,5 +1,5 @@
 // All communication with the backend about activities lives here.
-import { request } from "./client";
+import { jsonOptions, request } from "./client";
 
 // Activities are nested under the athlete, like in the backend URL.
 // All filters are optional: start/end ("YYYY-MM-DD", both included),
@@ -23,3 +23,7 @@ export const getActivityDetails = (id) => request(`/activities/${id}/details`);
 
 // The complete summary record the source gave for this activity.
 export const getActivitySummary = (id) => request(`/activities/${id}/summary`);
+
+// To update the Activity, addressed directly by its own id.
+export const updateActivity = (id, activity) =>
+  request(`/activities/${id}`, jsonOptions("PUT", activity));

@@ -34,11 +34,10 @@ class AthleteRead(AthleteBase):
     model_config = ConfigDict(from_attributes=True)
 
 
-# ---------- Activities ----------
+# ---------- Activities ---------- 
 
 class ActivityRead(BaseModel):
-    """What the API returns for an activity summary. There is no
-    ActivityCreate: activities are imported from providers."""
+    """What the API returns for an activity summary."""
     id: int
     athlete_id: int
     source: str
@@ -59,6 +58,10 @@ class ActivityRead(BaseModel):
     z0_threshold_hr: int | None
 
     model_config = ConfigDict(from_attributes=True)
+
+class ActivityCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    description: str = Field(min_length=1, max_length=400)
 
 
 class ActivityDetailRead(BaseModel):

@@ -62,6 +62,13 @@ export default function ActivityPage() {
       <Link to={`/athletes/${activity.athlete_id}`}>&larr; Back to athlete</Link>
 
       <h1>{activity.name}</h1>
+      <Link
+        to={`/activities/${activity.id}/edit`}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <button type="button">Edit</button>
+      </Link>
 
       <Section title="Summary">
         {/* Pie on the left, text on the right. flexWrap puts the pie

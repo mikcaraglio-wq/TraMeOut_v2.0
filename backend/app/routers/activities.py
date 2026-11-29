@@ -73,6 +73,23 @@ def get_activity(activity_id: int, db: Session = Depends(get_db)):
     return get_activity_or_404(activity_id, db)
 
 
+@router.put("activities/{activitye_id}", response_model=schemas.ActivityRead)
+def update_activity(
+    activity_id: int, data: schemas.ActivityCreate, db: Session = Depends(get_db)
+):
+    """Replace all the editable fields of an activity.
+
+    PUT means "send the complete new version", so we reuse the same
+    schema as creation.
+    """
+    activity = get_activity_or_404(activity_id, db)
+    for field, value in data.model_dump().items():
+        setattr(activity, field, value)  # activity.name = "...", etc.
+    db.commit()
+    db.refresh(activity)
+    return activity
+
+
 @router.get(
     "/activities/{activity_id}/details",
     response_model=schemas.ActivityDetailRead,
