@@ -1,4 +1,6 @@
 """Entry point of the backend: creates the app and connects the pieces."""
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -11,11 +13,14 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="TRAining MEtrics OUTdoor")
 
-# CORS: the browser blocks the React app (port 5173) from calling
+# CORS: the browser blocks the React app (e.g. port 5173) from calling
 # the API (port 8000) unless the API explicitly allows it.
+# The allowed addresses come from the CORS_ORIGINS variable, separated by
+# commas. Default = the Vite dev server, exactly as before.
+origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -25,4 +30,3 @@ app.include_router(athletes.router)
 app.include_router(activities.router)
 app.include_router(sync.router)
 app.include_router(reports.router)
-

@@ -1,4 +1,4 @@
 # Packages needed only for development, not to run the app.
 -r requirements.txt
 pytest
-httpx
+httpx               # needed by FastAPI's TestClient

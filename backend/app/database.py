@@ -3,16 +3,24 @@
 SQLAlchemy is an ORM: it lets us work with Python classes
 instead of writing raw SQL.
 """
+import os
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-# SQLite stores everything in a single file, created next to where the server runs.
-DATABASE_URL = "sqlite:///./TraMeOut.db"
+# Where is the database? We read it from an ENVIRONMENT VARIABLE, so the same
+# code works on your laptop, inside Docker and in the cloud: only the
+# variable changes, never the code. If the variable is not set we fall back
+# to the old behaviour (a SQLite file next to where the server runs).
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///../data/TraMeOut.db")
+
+# check_same_thread=False is an option that only SQLite understands (FastAPI
+# may use different threads for the same request). Other databases, like
+# PostgreSQL later, would reject it, so we pass it only for SQLite.
+connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 
 # The "engine" is the actual connection to the database.
-# check_same_thread=False is needed for SQLite because FastAPI
-# may use different threads for the same request.
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+engine = create_engine(DATABASE_URL, connect_args=connect_args)
 
 # A "session" is a short conversation with the database
 # (read, add, commit). We create one per HTTP request.

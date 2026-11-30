@@ -1,5 +1,12 @@
+# The Python packages the backend needs to RUN.
+# (pytest/httpx are only for testing -> requirements-dev.txt)
+#
+# TODO (reproducibility): these are not pinned yet, so a build next year might
+# install newer versions. Once everything works, pin them to the versions
+# you use today, e.g. fastapi==0.115.0. In your working venv run:
+#     pip list | grep -iE "fastapi|uvicorn|sqlalchemy|garminconnect"
 fastapi
-uvicorn[standard]
+uvicorn[standard]   # the web server that runs the FastAPI app
 sqlalchemy
 pandas
 numpy

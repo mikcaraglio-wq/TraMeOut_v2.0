@@ -1,6 +1,9 @@
 // Shared low-level helpers for talking to the backend.
 
-export const API_URL = "http://localhost:8000";
+// Vite replaces import.meta.env.VITE_API_URL with a fixed text WHILE BUILDING
+// the app (it is not read when the page runs in the browser). If the variable
+// is not set, we keep the old default.
+export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
 // Sends a request and returns the parsed JSON (or null if there is no body).
 // Throws an Error if the server answers with a failure status.

@@ -1,0 +1,37 @@
+# Docker Compose: describes ALL the containers of the app in one file.
+# Start everything:  docker compose up --build
+# Stop everything:   Ctrl+C   (or in another terminal: docker compose down)
+
+services:
+
+  backend:
+    build: ./backend                 # use backend/Dockerfile
+    ports:
+      - "8000:8000"                  # "port on YOUR computer : port inside the container"
+    environment:
+      # Four slashes = "sqlite:///" + an absolute path (/data/TraMeOut.db).
+      DATABASE_URL: sqlite:////data/TraMeOut.db
+      GARMIN_TOKEN_DIR: /data/garmin_tokens
+      # The address the BROWSER uses for the frontend (see below).
+      CORS_ORIGINS: http://localhost:8080
+    volumes:
+      # A container's own files vanish when it is removed. So the database and
+      # the Garmin tokens live in the ./data folder of YOUR computer, and are
+      # "mounted" inside the container as /data.
+      - ./data:/data
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # IMPORTANT: this address is used by the BROWSER, which runs on your
+        # computer, outside Docker. So it is localhost:8000, NOT "backend:8000"
+        # (the name "backend" only exists between containers).
+        VITE_API_URL: http://localhost:8000
+    ports:
+      - "8080:80"                    # open http://localhost:8080
+    depends_on:
+      backend:
+        condition: service_healthy   # wait until the healthcheck passes
+    restart: unless-stopped

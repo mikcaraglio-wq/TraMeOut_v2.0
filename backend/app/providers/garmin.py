@@ -9,6 +9,7 @@ Authentication: the password is never stored. A one-time login script
 import gzip
 import json
 import logging
+import os
 from contextlib import contextmanager
 from datetime import date, datetime
 from pathlib import Path
@@ -34,7 +35,11 @@ logger = logging.getLogger(__name__)
 
 # Tokens live in backend/garmin_tokens/athlete_<id>/
 # Path(__file__).parents[2]: providers/ -> app/ -> backend/
-TOKEN_ROOT = Path(__file__).resolve().parents[2] / "garmin_tokens"
+# GARMIN_TOKEN_DIR lets Docker keep the tokens in a folder outside the image
+# (a container's own files disappear when it is removed; tokens must survive).
+TOKEN_ROOT = Path(
+    os.getenv("GARMIN_TOKEN_DIR") or Path(__file__).resolve().parents[2] / "garmin_tokens"
+)
 
 
 def token_dir_for(athlete_id: int) -> Path:
@@ -156,4 +161,3 @@ class GarminProvider(ActivityProvider):
             elevationGain_m = elevationGain if elevationGain else None,
             raw=item,  # Garmin's complete summary, stored untouched
         )
-
