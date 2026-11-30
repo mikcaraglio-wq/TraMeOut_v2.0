@@ -42,8 +42,8 @@ class ActivityBase(BaseModel):
     source: str = Field(min_length=1, max_length=20)
     name: str = Field(min_length=1, max_length=200)
     sport: str = Field(min_length=1, max_length=30)
-    sport_category: str = Field(min_length=0, max_length=30, default="")
-    description: str = Field(min_length=1, max_length=400)
+    sport_category: str = Field(min_length=1, max_length=30)
+    description: str = Field(min_length=0, max_length=400, default="")
     start_time: datetime
     duration_s: int
     distance_m: float | None = Field(default=None)
@@ -60,7 +60,7 @@ class ActivityCreate(ActivityBase):
     """Body of POST /activities and PUT /activities/{id}."""
     pass
 
-class ActivityRead(AthleteBase):
+class ActivityRead(ActivityBase):
     """What the API returns: the base fields plus the database id."""
     id: int
 
