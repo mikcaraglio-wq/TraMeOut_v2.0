@@ -5,9 +5,9 @@
 # install newer versions. Once everything works, pin them to the versions
 # you use today, e.g. fastapi==0.115.0. In your working venv run:
 #     pip list | grep -iE "fastapi|uvicorn|sqlalchemy|garminconnect"
-fastapi
-uvicorn[standard]   # the web server that runs the FastAPI app
-sqlalchemy
-pandas
-numpy
-garminconnect
+fastapi==0.161.5
+uvicorn[standard]==0.54.0   # the web server that runs the FastAPI app
+sqlalchemy==2.0.57
+pandas==2.3.3
+numpy==2.2.6
+garminconnect==0.3.2
