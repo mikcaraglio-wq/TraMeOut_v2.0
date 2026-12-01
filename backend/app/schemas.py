@@ -41,8 +41,8 @@ class ActivityBase(BaseModel):
     athlete_id: int
     source: str = Field(min_length=1, max_length=20)
     name: str = Field(min_length=1, max_length=200)
-    sport: str = Field(min_length=1, max_length=30)
-    sport_category: str = Field(min_length=1, max_length=30)
+    sport: str = Field(min_length=1, max_length=50)
+    sport_category: str = Field(min_length=1, max_length=50)
     description: str = Field(min_length=0, max_length=400, default="")
     start_time: datetime
     duration_s: int

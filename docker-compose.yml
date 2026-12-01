@@ -1,37 +1,68 @@
-# Docker Compose: describes ALL the containers of the app in one file.
-# Start everything:  docker compose up --build
-# Stop everything:   Ctrl+C   (or in another terminal: docker compose down)
+# Start everything:  docker compose up -d --build
+# Stop everything:   docker compose down        (your data is kept)
+# DANGER:            docker compose down -v     (-v also DELETES the database volume!)
 
 services:
 
-  backend:
-    build: ./backend                 # use backend/Dockerfile
-    ports:
-      - "8000:8000"                  # "port on YOUR computer : port inside the container"
+  # ---------- The PostgreSQL database server ----------
+  db:
+    image: postgres:17                    # official image, downloaded from Docker Hub
     environment:
-      # Four slashes = "sqlite:///" + an absolute path (/data/TraMeOut.db).
-      DATABASE_URL: sqlite:////data/TraMeOut.db
+      # Values come from the .env file. On first start, Postgres creates this
+      # user, password and database. (${X:-tmo} means "X, or tmo if not set";
+      # ${X:?msg} means "X, or stop with an error message".)
+      POSTGRES_USER: ${POSTGRES_USER:-tmo}
+      POSTGRES_DB: ${POSTGRES_DB:-tmo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Create a .env file with POSTGRES_PASSWORD (see .env.example)}
+    volumes:
+      # A NAMED volume: a storage area managed by Docker itself. For databases
+      # this is better than a folder of yours (no file-permission trouble).
+      # It survives `docker compose down` and image updates.
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # pg_isready asks Postgres "ready for connections?". ($$ = a literal $,
+      # so the variable is read INSIDE the container, not by Compose.)
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    # No "ports:" on purpose: only the other containers can reach the database
+    # (as host name "db"). Nothing on your network can connect to it.
+
+  # ---------- The API ----------
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      # postgresql+psycopg://USER:PASSWORD@HOST:PORT/DATABASE
+      #   HOST = "db": inside the Compose network, containers find each other
+      #   by service name.
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tmo}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-tmo}
       GARMIN_TOKEN_DIR: /data/garmin_tokens
-      # The address the BROWSER uses for the frontend (see below).
       CORS_ORIGINS: http://localhost:8080
     volumes:
-      # A container's own files vanish when it is removed. So the database and
-      # the Garmin tokens live in the ./data folder of YOUR computer, and are
-      # "mounted" inside the container as /data.
+      # ./data still holds the OLD SQLite file (kept as backup and as the
+      # source for the migration) and the Garmin tokens.
       - ./data:/data
+    depends_on:
+      db:
+        condition: service_healthy        # don't start until Postgres is ready
     restart: unless-stopped
 
+  # ---------- The web interface ----------
   frontend:
     build:
       context: ./frontend
       args:
-        # IMPORTANT: this address is used by the BROWSER, which runs on your
-        # computer, outside Docker. So it is localhost:8000, NOT "backend:8000"
-        # (the name "backend" only exists between containers).
         VITE_API_URL: http://localhost:8000
     ports:
-      - "8080:80"                    # open http://localhost:8080
+      - "8080:80"
     depends_on:
       backend:
-        condition: service_healthy   # wait until the healthcheck passes
+        condition: service_healthy
     restart: unless-stopped
+
+volumes:
+  pgdata:

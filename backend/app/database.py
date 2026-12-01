@@ -12,7 +12,7 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 # code works on your laptop, inside Docker and in the cloud: only the
 # variable changes, never the code. If the variable is not set we fall back
 # to the old behaviour (a SQLite file next to where the server runs).
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///../data/TraMeOut.db")
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./TraMeOut.db")
 
 # check_same_thread=False is an option that only SQLite understands (FastAPI
 # may use different threads for the same request). Other databases, like
@@ -20,7 +20,11 @@ DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///../data/TraMeOut.db")
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 
 # The "engine" is the actual connection to the database.
-engine = create_engine(DATABASE_URL, connect_args=connect_args)
+# pool_pre_ping=True: before reusing a pooled connection, send a tiny "are you
+# still there?" query. A database server can close idle connections (and cloud
+# databases do, e.g. when they go to sleep); without this the first request
+# afterwards would fail with a "connection closed" error.
+engine = create_engine(DATABASE_URL, connect_args=connect_args, pool_pre_ping=True)
 
 # A "session" is a short conversation with the database
 # (read, add, commit). We create one per HTTP request.
