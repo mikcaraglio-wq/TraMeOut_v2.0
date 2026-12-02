@@ -26,3 +26,9 @@ coach-dashboard/
         ├── components/        # reusable pieces
         ├── App.jsx
         └── main.jsx
+
+
+
+
+
+Neon has no backups you control on the free plan, so make a fresh dump from time to time. Remember that Neon runs PostgreSQL 18, so use a version 18 pg_dump for that, as I mentioned.
