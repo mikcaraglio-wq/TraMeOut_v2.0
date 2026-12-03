@@ -7,6 +7,7 @@ import ReportTable from "./ReportTable";
 import ZoneQuadrimestersChart from "./ZoneQuadrimestersChart";
 import DistanceQuadrimesterChart from "./DistanceQuadrimesterChart";
 import ElevationQuadrimesterChart from "./ElevationQuadrimesterChart";
+import CountQuadrimesterChart from "./CountQuadrimesterChart";
 
 /**
  * The quadrimesterly report of one athlete for a time window: numbers table,
@@ -69,6 +70,8 @@ export default function QuadrimesterlyReport({ athleteId, start, end }) {
       <DistanceQuadrimesterChart quadrimesters={quadrimesters} suffix={sport.suffix} />
 
       <ElevationQuadrimesterChart quadrimesters={quadrimesters} suffix={sport.suffix} />
+
+      <CountQuadrimesterChart quadrimesters={quadrimesters} suffix={sport.suffix} />
 
     </>
   );

@@ -7,6 +7,7 @@ import ReportTable from "./ReportTable";
 import ZoneWeeksChart from "./ZoneWeeksChart";
 import DistanceWeekChart from "./DistanceWeekChart";
 import ElevationWeekChart from "./ElevationWeekChart";
+import CountWeekChart from "./CountWeekChart";
 
 /**
  * The weekly report of one athlete for a time window: numbers table,
@@ -69,6 +70,8 @@ export default function WeeklyReport({ athleteId, start, end }) {
       <DistanceWeekChart weeks={weeks} suffix={sport.suffix} />
 
       <ElevationWeekChart weeks={weeks} suffix={sport.suffix} />
+
+      <CountWeekChart weeks={weeks} suffix={sport.suffix} />
 
     </>
   );

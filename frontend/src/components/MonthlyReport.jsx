@@ -7,6 +7,7 @@ import ReportTable from "./ReportTable";
 import ZoneMonthsChart from "./ZoneMonthsChart";
 import DistanceMonthChart from "./DistanceMonthChart";
 import ElevationMonthChart from "./ElevationMonthChart";
+import CountMonthChart from "./CountMonthChart";
 
 /**
  * The monthly report of one athlete for a time window: numbers table,
@@ -69,6 +70,9 @@ export default function MonthlyReport({ athleteId, start, end }) {
       <DistanceMonthChart months={months} suffix={sport.suffix} />
 
       <ElevationMonthChart months={months} suffix={sport.suffix} />
+
+      <CountMonthChart months={months} suffix={sport.suffix} />
+
 
     </>
   );

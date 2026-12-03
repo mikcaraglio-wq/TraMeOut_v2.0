@@ -145,6 +145,16 @@ export function elevationBars(periods, suffix) {
     };
   });
 }
+
+export function countBars(periods, suffix) {
+  return periods.map((period) => {
+    const total_count = period[countField(suffix)] ?? 0;
+    return {
+      period: period.period,
+      count: total_count,
+    };
+  });
+}
  
 /** Rows of the numbers table: label + how to read the field of a sport. */
 export const TABLE_ROWS = [

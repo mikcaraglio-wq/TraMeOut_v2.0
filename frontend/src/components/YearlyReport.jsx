@@ -7,6 +7,7 @@ import ReportTable from "./ReportTable";
 import ZoneYearsChart from "./ZoneYearsChart";
 import DistanceYearChart from "./DistanceYearChart";
 import ElevationYearChart from "./ElevationYearChart";
+import CountYearChart from "./CountYearChart";
 
 /**
  * The yearly report of one athlete for a time window: numbers table,
@@ -69,6 +70,8 @@ export default function YearlyReport({ athleteId, start, end }) {
       <DistanceYearChart years={years} suffix={sport.suffix} />
 
       <ElevationYearChart years={years} suffix={sport.suffix} />
+
+      <CountYearChart years={years} suffix={sport.suffix} />
 
     </>
   );
