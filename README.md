@@ -32,3 +32,14 @@ coach-dashboard/
 
 
 Neon has no backups you control on the free plan, so make a fresh dump from time to time. Remember that Neon runs PostgreSQL 18, so use a version 18 pg_dump for that, as I mentioned.
+
+docker compose --env-file .env.local up -d    # LOCAL database (fast)
+docker compose up -d                          # Neon (the default .env)
+
+
+Before doing anything destructive, confirm where the backend points. This prints the address with the password hidden:
+
+docker compose exec backend python -c "from app.database import engine; 
+print(engine.url.render_as_string(hide_password=True))"
+
+The host should be db for local, or an ...neon.tech address for the cloud.

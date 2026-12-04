@@ -8,6 +8,7 @@ import {
   formatDateTime,
   formatDistance,
   formatDuration,
+  formatElevationGain,
 } from "../utils/format";
 import ActivityFilters from "./ActivityFilters";
 
@@ -72,9 +73,10 @@ function ActivityTable({ athleteId, query }) {
         <tr style={{ textAlign: "left", borderBottom: "2px solid #ccc" }}>
           <th>Date</th>
           <th>Name</th>
-          <th>Sport</th>
+          {/* <th>Sport</th> */}
           <th>Duration</th>
           <th>Distance</th>
+          <th>Elevation Gain</th>
           <th>Avg HR</th>
         </tr>
       </thead>
@@ -94,9 +96,10 @@ function ActivityTable({ athleteId, query }) {
                 {a.name}
               </Link>
             </td>
-            <td>{capitalize(a.sport)}</td>
+            {/* <td>{capitalize(a.sport)}</td> */}
             <td>{formatDuration(a.duration_s)}</td>
             <td>{formatDistance(a.distance_m)}</td>
+            <td>{formatElevationGain(a.elevationGain_m)}</td>
             {/* avg_hr is optional: show "-" when missing */}
             <td>{a.avg_hr ?? "-"}</td>
           </tr>
