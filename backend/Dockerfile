@@ -26,9 +26,9 @@ COPY app ./app
 # 5) Documentation only: the app listens on port 8000 inside the box.
 EXPOSE 8000
 
-# 6) Every few seconds Docker asks "are you alive?" by calling /docs.
+# 6) Every few seconds Docker asks "are you alive?" by calling /health.
 HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/docs')"
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
 
 # 7) The command that runs when the container starts.
 #    --host 0.0.0.0 is ESSENTIAL: the default (127.0.0.1) means "only accept

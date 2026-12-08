@@ -3,6 +3,13 @@
 A "fixture" is a function that prepares something a test needs. A test
 asks for it simply by naming it as a parameter: `def test_x(db): ...`
 """
+import os
+
+# Tests call the API without logging in. This must be set BEFORE app.main is
+# imported (below), because main.py checks the login settings at start-up.
+# tests/test_auth.py switches login back ON to test it for real.
+os.environ.setdefault("AUTH_DISABLED", "1")
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine

@@ -41,6 +41,12 @@ services:
       #   by service name.
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
       GARMIN_TOKEN_DIR: /data/garmin_tokens
+      # Login (see backend/app/auth.py). Create both values with:
+      #   cd backend && python3 -m app.auth_setup     and paste them into .env
+      APP_SECRET_KEY: ${APP_SECRET_KEY:?Run python3 -m app.auth_setup and put the lines in .env}
+      APP_PASSWORD_HASH: ${APP_PASSWORD_HASH:?Run python3 -m app.auth_setup and put the lines in .env}
+      # Show the interactive API docs at /docs. LOCAL USE ONLY: never in the cloud.
+      ENABLE_DOCS: "1"
       CORS_ORIGINS: http://localhost:8080
     volumes:
       # ./data still holds the OLD SQLite file (kept as backup and as the

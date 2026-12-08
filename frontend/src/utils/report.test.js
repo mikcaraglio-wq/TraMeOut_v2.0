@@ -4,8 +4,8 @@ import { classSlices, presetWindow, sumWeeks, zoneBars } from "./report";
 describe("sumWeeks", () => {
   it("adds every field over the weeks and ignores the date", () => {
     const totals = sumWeeks([
-      { week: "2025-03-03", total_time: 100, z1_time: 10 },
-      { week: "2025-03-10", total_time: 50, z1_time: null },
+      { period: "2025-03-03", total_time: 100, z1_time: 10 },
+      { period: "2025-03-10", total_time: 50, z1_time: null },
     ]);
     expect(totals).toEqual({ total_time: 150, z1_time: 10 });
   });
@@ -29,7 +29,7 @@ describe("classSlices", () => {
 describe("zoneBars", () => {
   it("converts to hours and keeps the time without zone data", () => {
     const [bar] = zoneBars(
-      [{ week: "2025-03-10", total_time: 7200, z2_time: 3600, z3_time: 1800 }],
+      [{ period: "2025-03-10", total_time: 7200, z2_time: 3600, z3_time: 1800 }],
       null
     );
     expect(bar.z2).toBe(1);
