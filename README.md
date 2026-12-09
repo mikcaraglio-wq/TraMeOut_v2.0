@@ -2,6 +2,8 @@
 
 **TRAining MEtrics OUTdoor**: a self-hosted dashboard that downloads your outdoor activities (running, cycling, ski touring, climbing, ...), stores them in your own database and shows heart-rate zones, maps and weekly / monthly / four-monthly / yearly training reports.
 
+![Weekly report](docs/images/weekly-report.png)
+
 > **Status:** personal project, work in progress. It works end to end (download, storage, reports, login), but it has one shared password and no user accounts, so read [Security and privacy](#security-and-privacy) before putting it on the internet.
 
 - [Features](#features)
