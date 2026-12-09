@@ -368,7 +368,7 @@ This app stores **GPS tracks and heart-rate data, which are personal health data
 
 ## License, credits and disclaimer
 
-**License:** no license has been chosen yet, which by default means all rights are reserved. <!-- TODO (maintainer): add a LICENSE file (see https://choosealicense.com) and replace this paragraph. -->
+**License:** all rights are reserved.
 
 **Disclaimer:** this project is not affiliated with, endorsed by or supported by Garmin. It uses the unofficial `garminconnect` library; using it may be against Garmin's terms of service and can stop working at any time. Use it at your own risk and only with your own data (or with explicit permission).
 

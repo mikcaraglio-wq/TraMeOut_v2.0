@@ -13,3 +13,5 @@ numpy==2.2.6
 garminconnect==0.3.2
 
 psycopg[binary]
+
+PyJWT>=2.8,<3
