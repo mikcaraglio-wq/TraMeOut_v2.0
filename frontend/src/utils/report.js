@@ -156,6 +156,58 @@ export function countBars(periods, suffix) {
   });
 }
  
+/** The sports that make up the stacked "Total" bars (every class, no total). */
+export const STACK_SPORTS = SPORT_COLUMNS.filter((c) => c.suffix !== null);
+
+/**
+ * Part of the total that no sport column accounts for (should normally
+ * be 0). Drawn as a pale segment on top, so the bar height is always the
+ * real total.
+ */
+export const UNCLASSIFIED = { key: "unclassified", label: "Unclassified", color: "#dee2e6" };
+
+/**
+ * Stacked bar chart data, for the "Total" filter: one object per period
+ * with the value of every sport, the total, and the unclassified rest.
+ *
+ *   field: one of distanceField, elevationField, countField
+ *   scale: multiplies every value (1/1000 turns meters into km)
+ *
+ *   sportStackBars([{ period: "2025-03-10", total_distance: 30000,
+ *                     total_distance_running: 20000,
+ *                     total_distance_cycling: 10000 }], distanceField, 1 / 1000)
+ *   -> [{ period: "2025-03-10", running: 20, cycling: 10, ..., total: 30,
+ *         unclassified: 0 }]
+ */
+export function sportStackBars(periods, field, scale = 1) {
+  return periods.map((period) => {
+    const bar = { period: period.period };
+    let parts = 0;
+    for (const sport of STACK_SPORTS) {
+      const raw = period[field(sport.suffix)] ?? 0;
+      bar[sport.key] = raw * scale;
+      parts += raw;
+    }
+    const total = period[field(null)] ?? 0;
+    // Tolerance: sums of decimals are never exactly equal.
+    const rest = total - parts;
+    bar.total = total * scale;
+    bar[UNCLASSIFIED.key] = rest > 1e-6 * Math.max(1, total) ? rest * scale : 0;
+    return bar;
+  });
+}
+
+/**
+ * The series of the stacked chart that have at least one non-zero value,
+ * so the legend does not list sports that never appear (e.g. no distance
+ * for strength). Same order (and colors) as the pie chart.
+ */
+export function activeStackSeries(bars) {
+  return [...STACK_SPORTS, UNCLASSIFIED].filter((s) =>
+    bars.some((bar) => bar[s.key] > 0)
+  );
+}
+
 /** Rows of the numbers table: label + how to read the field of a sport. */
 export const TABLE_ROWS = [
   { label: "Time", field: timeField, kind: "duration" },

@@ -16,18 +16,10 @@
  */
 export default function Section({ title, children }) {
   return (
-    // In React, `style` takes a JavaScript object (hence the double braces:
-    // the outer pair means "JavaScript here", the inner pair is the object).
-    // CSS property names are written in camelCase: border-radius -> borderRadius.
-    <section
-      style={{
-        border: "1px solid #ccc",
-        borderRadius: 8,
-        padding: 16,
-        marginBottom: 20,
-      }}
-    >
-      <h2 style={{ marginTop: 0 }}>{title}</h2>
+    // The look of the box (border, padding, background) is in index.css,
+    // under the class "section".
+    <section className="section">
+      <h2>{title}</h2>
       {children}
     </section>
   );

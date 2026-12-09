@@ -1,55 +1,26 @@
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { countBars } from "../utils/report";
+import MetricBarChart from "./MetricBarChart";
 
+// "2025-01-01" -> "2025".
 function yearLabel(isoDate) {
-  const [year, month, day] = isoDate.split("-").map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString("en-US", {
-    year: "numeric",
-  });
+  return isoDate.slice(0, 4);
 }
 
 /**
- * One bar per year; The bar height is the count in that year.
+ * One bar per year; the bar height is the number of activities in that year.
+ * With "Total" selected the bar is split by sport (pie chart colors).
  *
  * Props:
  *  - years:  the yearly rows from the API
- *  - suffix: which sport to draw (null = all sports)
+ *  - suffix: which sport to draw (null = all sports, stacked by sport)
  */
 export default function CountYearChart({ years, suffix }) {
-  const data = countBars(years, suffix).map((bar) => ({
-    ...bar,
-    label: yearLabel(bar.period),
-  }));
-
   return (
-    <div style={{ width: "100%", height: 320 }}>
-      <ResponsiveContainer>
-        <BarChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="label" minTickGap={14} />
-          <YAxis label={{ value: "Count", angle: -90, position: "insideLeft", style: {textAnchor: 'middle'} }} />
-          <Tooltip
-            labelFormatter={(label, items) =>
-              `Year of ${items?.[0]?.payload?.year ?? label}`
-            }
-          />
-          <Bar
-            dataKey="count"
-            fill="#b710b1"
-            stroke="#480449"
-            isAnimationActive={false}
-          />
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
+    <MetricBarChart
+      periods={years}
+      suffix={suffix}
+      metric="count"
+      labelOf={yearLabel}
+      title={(label) => `Year ${label}`}
+    />
   );
 }

@@ -1,16 +1,6 @@
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { countBars } from "../utils/report";
+import MetricBarChart from "./MetricBarChart";
 
-// "2025-04-01" -> "Mar 25". Built by hand: new Date("2025-03-10") would be
+// "2025-05-01" -> "May 25". Built by hand: new Date("2025-05-01") would be
 // read as UTC and could show the previous day (see utils/dates.js).
 function quadrimesterLabel(isoDate) {
   const [year, month, day] = isoDate.split("-").map(Number);
@@ -21,38 +11,21 @@ function quadrimesterLabel(isoDate) {
 }
 
 /**
- * One bar per quadrimester; The bar height is the count in that quadrimester.
+ * One bar per quadrimester; the bar height is the number of activities in that quadrimester.
+ * With "Total" selected the bar is split by sport (pie chart colors).
  *
  * Props:
  *  - quadrimesters:  the quadrimesterly rows from the API
- *  - suffix: which sport to draw (null = all sports)
+ *  - suffix: which sport to draw (null = all sports, stacked by sport)
  */
 export default function CountQuadrimesterChart({ quadrimesters, suffix }) {
-  const data = countBars(quadrimesters, suffix).map((bar) => ({
-    ...bar,
-    label: quadrimesterLabel(bar.period),
-  }));
-
   return (
-    <div style={{ width: "100%", height: 320 }}>
-      <ResponsiveContainer>
-        <BarChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="label" minTickGap={14} />
-          <YAxis label={{ value: "Count", angle: -90, position: "insideLeft", style: {textAnchor: 'middle'} }} />
-          <Tooltip
-            labelFormatter={(label, items) =>
-              `Quadrimester of ${items?.[0]?.payload?.quadrimester ?? label}`
-            }
-          />
-          <Bar
-            dataKey="count"
-            fill="#b710b1"
-            stroke="#480449"
-            isAnimationActive={false}
-          />
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
+    <MetricBarChart
+      periods={quadrimesters}
+      suffix={suffix}
+      metric="count"
+      labelOf={quadrimesterLabel}
+      title={(label) => `Quadrimester of ${label}`}
+    />
   );
 }

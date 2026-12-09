@@ -3,8 +3,16 @@ import { movingAverage, speedToPace } from "../utils/series";
 import { ZONES, zoneOfHr } from "../utils/zones";
 import SeriesChart from "./SeriesChart";
 
-// True if at least one value is not null (so there is something to draw).
-const hasValues = (rows, key) => rows.some((r) => r[key] !== null);
+// A real reading: not missing, and a number.
+const isReading = (v) => v !== null && v !== undefined && !Number.isNaN(v);
+
+/**
+ * True if the column has something worth drawing: at least one reading
+ * that is not 0. A sensor that is absent can come through as nulls OR as
+ * a series of zeros (e.g. cadence without a footpod), and in both cases
+ * the chart would be an empty flat line, so it is not shown.
+ */
+const hasValues = (rows, key) => rows.some((r) => isReading(r[key]) && r[key] !== 0);
 
 /**
  * Turns the API's COLUMNS ({time_s: [...], heart_rate: [...]}) into ROWS
@@ -29,7 +37,9 @@ function buildRows(details, sport, limits) {
     pace: sport === "running" ? speedToPace(speed[i]) : null,
     speedKmh: speed[i] === null ? null : speed[i] * 3.6, // m/s -> km/h
     altitude: details.altitude_m[i],
-    cadence: cadence[i]*2,
+    // Devices record running cadence per leg: x2 gives steps per minute.
+    // A missing value must stay null (null * 2 would be 0).
+    cadence: cadence[i] === null ? null : cadence[i] * 2,
     power: power[i],
     vertical_speed: vertical_speed[i] === null ? null : vertical_speed[i]*3600., // m/s -> m/h
     respiration_rate: respiration_rate[i],
@@ -61,7 +71,7 @@ function heartRateDomain(rows, lines) {
   if (lines.length === 0) return ["dataMin - 5", "dataMax + 5"];
   const values = rows
     .map((r) => r.hr)
-    .filter((hr) => hr !== null)
+    .filter(isReading)
     .concat(lines.map((line) => line.y));
   // A bit more room on top: the labels of the lines are written there.
   return [Math.floor(Math.min(...values) - 5), Math.ceil(Math.max(...values) + 10)];
@@ -71,7 +81,7 @@ function heartRateDomain(rows, lines) {
 // (Samples are almost evenly spaced in time, so a plain mean is a good
 // approximation of the time-weighted one.)
 function mean(rows, key) {
-  const values = rows.map((r) => r[key]).filter((v) => v !== null);
+  const values = rows.map((r) => r[key]).filter(isReading);
   if (values.length === 0) return null;
   return values.reduce((sum, v) => sum + v, 0) / values.length;
 }
@@ -96,13 +106,39 @@ function averageLine(value, format) {
  * zero line is drawn and the colored band starts there, even for a climb
  * where every value is positive.
  */
+/**
+ * Range of the right axis of the heart-rate chart, where the elevation is
+ * drawn in the background. Rounded to tens of meters, with some room
+ * above so the grey profile stays in the lower part of the chart, under
+ * the heart-rate curve.
+ */
+function elevationBackgroundDomain(rows) {
+  const values = rows.map((r) => r.altitude).filter(isReading);
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const span = Math.max(high - low, 20);
+  return [Math.floor(low / 10) * 10, Math.ceil((high + span * 0.6) / 10) * 10];
+}
+
 function verticalSpeedDomain(rows) {
-  const values = rows.map((r) => r.vertical_speed).filter((v) => v !== null);
+  const values = rows.map((r) => r.vertical_speed).filter(isReading);
   const low = Math.min(0, ...values);
   const high = Math.max(0, ...values);
   const margin = (high - low) * 0.05 || 1;
   return [Math.floor(low - margin), Math.ceil(high + margin)];
 }
+
+// Every column that can get its own chart.
+const CHART_KEYS = [
+  "hr",
+  "pace",
+  "speedKmh",
+  "altitude",
+  "vertical_speed",
+  "cadence",
+  "power",
+  "respiration_rate",
+];
 
 /**
  * Charts of one activity. The data is loaded by the page (the same
@@ -176,6 +212,21 @@ export default function ActivityCharts({ details, sport, limits }) {
           label="Heart rate"
           color="#d9534f"
           format={formatHr}
+          // Zone colors under the curve, light so the elevation profile
+          // behind them stays visible.
+          colorZones={zoned}
+          fillOpacity={0.3}
+          background={
+            hasValues(rows, "altitude")
+              ? {
+                  dataKey: "altitude",
+                  label: "Elevation",
+                  color: "#868e96",
+                  format: formatAltitude,
+                  domain: elevationBackgroundDomain(rows),
+                }
+              : null
+          }
           domain={heartRateDomain(rows, hrLines)}
           referenceLines={[...hrLines, ...averageLine(mean(rows, "hr"), formatHr)]}
         />
@@ -281,8 +332,8 @@ export default function ActivityCharts({ details, sport, limits }) {
 
 
 
-      {!hasValues(rows, "hr") && !hasValues(rows, "speedKmh") && (
-        <p style={{ color: "#888" }}>This activity has no recorded sensor data.</p>
+      {CHART_KEYS.every((key) => !hasValues(rows, key)) && (
+        <p style={{ color: "#6c757d" }}>This activity has no recorded sensor data.</p>
       )}
     </>
   );

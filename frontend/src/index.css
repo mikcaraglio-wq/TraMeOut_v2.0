@@ -1,111 +1,233 @@
+/*
+ * Global styles of the dashboard. Imported once, in main.jsx.
+ *
+ * Most components set their layout with inline `style={{...}}`; this file
+ * gives everything a consistent typography (font, sizes, colors, spacing)
+ * and styles the plain HTML elements (headings, links, buttons, inputs,
+ * tables, definition lists) plus the text inside Recharts charts.
+ */
+
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  /* Colors */
+  --text: #343a40;        /* body text */
+  --text-h: #111418;      /* headings, strong values */
+  --text-muted: #6c757d;  /* secondary text, labels */
+  --bg: #f6f7f9;          /* page background */
+  --surface: #ffffff;     /* cards / sections */
+  --border: #e3e6ea;
+  --border-strong: #ced4da;
+  --accent: #1c64d6;
+  --accent-hover: #154fa9;
+  --accent-bg: rgba(28, 100, 214, 0.08);
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  /* Fonts: Inter if installed, otherwise the system UI font. */
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.55;
   color: var(--text);
   background: var(--bg);
+  color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
+  min-height: 100vh;
 }
 
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-}
+/* ---------- Headings ---------- */
 
 h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
+h2,
+h3,
+h4 {
   color: var(--text-h);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
 }
 
 h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
+  font-size: 1.9rem;
+  letter-spacing: -0.02em;
+  margin: 12px 0 16px;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
+h2 {
+  font-size: 1.25rem;
+  margin: 0 0 14px;
+}
+
+h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 28px 0 10px;
+}
+
+h2 + h3,
+h3:first-child {
+  margin-top: 0;
+}
+
+p {
+  margin: 0 0 10px;
+}
+
+strong,
+b,
+th,
+dt {
   color: var(--text-h);
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+/* ---------- Links ---------- */
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 500;
+}
+a:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---------- Form controls ---------- */
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  font-size: 0.93rem;
+  color: var(--text-h);
+}
+
+button {
+  cursor: pointer;
+  padding: 6px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  font-weight: 500;
+  transition: background 0.15s, border-color 0.15s;
+}
+button:hover:not(:disabled) {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+input,
+select,
+textarea {
+  padding: 5px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+}
+input:focus,
+select:focus,
+textarea:focus,
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+label {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* ---------- Sections (components/Section.jsx) ---------- */
+
+.section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px 22px;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+.section > h2 {
+  margin-top: 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ---------- Tables ---------- */
+
+table {
+  font-variant-numeric: tabular-nums; /* digits line up in columns */
+  border-collapse: collapse;
+}
+
+th {
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+td,
+th {
+  padding: 5px 8px;
+}
+
+/* ---------- Definition lists (activity summary) ---------- */
+
+dl {
+  font-variant-numeric: tabular-nums;
+}
+dt {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+dd {
+  margin: 0;
+  color: var(--text-h);
+  font-weight: 500;
+}
+
+/* ---------- Recharts text ---------- */
+
+.recharts-cartesian-axis-tick-value {
+  font-size: 12px;
+  fill: var(--text-muted);
+}
+
+/* Axis titles and reference-line labels: size only, so each keeps its
+   own color (the HR threshold labels use the zone colors). */
+.recharts-label {
+  font-size: 12px;
+}
+
+.recharts-legend-item-text {
+  font-size: 13px;
+  color: var(--text) !important;
+}
+
+.recharts-default-tooltip {
+  border-radius: 6px;
+  font-size: 13px;
+  box-shadow: 0 4px 12px rgba(16, 24, 40, 0.12);
 }

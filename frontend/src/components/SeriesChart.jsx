@@ -22,7 +22,7 @@ import { ZONES } from "../utils/zones";
  * Every entry of `payload` points to the SAME row of our data, so the
  * first one is enough.
  */
-function SeriesTooltip({ active, payload, dataKey, seriesName, format }) {
+function SeriesTooltip({ active, payload, dataKey, seriesName, format, background }) {
   if (!active || !payload || payload.length === 0) return null;
 
   const row = payload[0].payload;
@@ -32,19 +32,29 @@ function SeriesTooltip({ active, payload, dataKey, seriesName, format }) {
   return (
     <div
       style={{
-        background: "var(--bg, #fff)",
+        background: "var(--surface, #fff)",
         color: "var(--text-h, #000)",
-        border: "1px solid var(--border, #ccc)",
+        border: "1px solid var(--border-strong, #ccc)",
+        borderRadius: 6,
+        boxShadow: "0 4px 12px rgba(16, 24, 40, 0.12)",
         padding: "6px 10px",
         textAlign: "left",
-        fontSize: 14,
-        lineHeight: 1.4,
+        fontSize: 13,
+        lineHeight: 1.5,
+        fontVariantNumeric: "tabular-nums",
       }}
     >
       <div style={{ fontWeight: 600 }}>{row.minutes.toFixed(1)} min</div>
       <div>
         {seriesName}: {value === null || value === undefined ? "-" : format(value)}
       </div>
+      {background &&
+        row[background.dataKey] !== null &&
+        row[background.dataKey] !== undefined && (
+          <div style={{ color: "#6c757d" }}>
+            {background.label}: {background.format(row[background.dataKey])}
+          </div>
+        )}
       {zone && row.hr !== null && (
         <div>
           <span
@@ -82,6 +92,11 @@ function SeriesTooltip({ active, payload, dataKey, seriesName, format }) {
  *  - referenceLines: horizontal lines, [{ y, color, label }, ...]
  *                    (label is optional; `position` moves it, `solid` removes
  *                    the dashes)
+ *  - fillOpacity: opacity of the zone colors (0 = invisible, 1 = solid)
+ *  - background: a second series drawn BEHIND everything, as a grey
+ *                area on its own axis on the right:
+ *                { dataKey, label, format, color, domain }.
+ *                The heart-rate chart uses it for the elevation profile.
  *  - baseline: where the colored area starts. By default the bottom of the
  *              chart; give a number (e.g. 0) to color the band between the
  *              curve and that value instead.
@@ -98,13 +113,32 @@ export default function SeriesChart({
   colorZones = false,
   referenceLines = [],
   baseline = null,
+  fillOpacity = 0.6,
+  background = null,
 }) {
   // One extra column per zone, so each zone can have its own Area.
   const chartData = colorZones ? withZoneColumns(data, dataKey) : data;
 
   return (
     <div style={{ marginBottom: 24 }}>
-      <h3 style={{ margin: "0 0 8px" }}>{title}</h3>
+      <h3 style={{ margin: "0 0 8px" }}>
+        {title}
+        {background && (
+          <span style={{ marginLeft: 10, fontSize: 12, fontWeight: 400, color: "#6c757d" }}>
+            <span
+              style={{
+                display: "inline-block",
+                width: 10,
+                height: 10,
+                marginRight: 4,
+                background: background.color,
+                opacity: 0.6,
+              }}
+            />
+            {background.label} (right axis)
+          </span>
+        )}
+      </h3>
       <div style={{ width: "100%", height: 220 }}>
         <ResponsiveContainer>
           <ComposedChart data={chartData}>
@@ -123,11 +157,46 @@ export default function SeriesChart({
               tickFormatter={format}
               width={70}
             />
+            {/* Right axis, only for the background series. Every other
+                element keeps the default (left) axis. */}
+            {background && (
+              <YAxis
+                yAxisId="background"
+                orientation="right"
+                domain={background.domain ?? ["auto", "auto"]}
+                tickFormatter={background.format}
+                width={60}
+              />
+            )}
             <Tooltip
               content={
-                <SeriesTooltip dataKey={dataKey} seriesName={label} format={format} />
+                <SeriesTooltip
+                  dataKey={dataKey}
+                  seriesName={label}
+                  format={format}
+                  background={background}
+                />
               }
             />
+
+            {/* The background series comes first, so it is drawn under
+                everything else. */}
+            {background && (
+              <Area
+                yAxisId="background"
+                type="monotone"
+                dataKey={background.dataKey}
+                baseValue="dataMin"
+                stroke={background.color}
+                strokeOpacity={0.7}
+                fill={background.color}
+                fillOpacity={0.25}
+                dot={false}
+                activeDot={false}
+                isAnimationActive={false}
+                legendType="none"
+              />
+            )}
 
             {/* One Area per zone: each one only has values where the
                 athlete was in that zone. baseValue is where the colored
@@ -144,7 +213,7 @@ export default function SeriesChart({
                   baseValue={baseline !== null ? baseline : reversed ? "dataMax" : "dataMin"}
                   stroke="none"
                   fill={zone.color}
-                  fillOpacity={0.6}
+                  fillOpacity={fillOpacity}
                   activeDot={false}
                   isAnimationActive={false}
                   legendType="none"

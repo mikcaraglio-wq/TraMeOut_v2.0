@@ -8,8 +8,8 @@
 fastapi==0.162.5
 uvicorn[standard]==0.54.0   # the web server that runs the FastAPI app
 sqlalchemy==2.0.57
-pandas==2.3.3
-numpy==2.2.6
+# pandas==2.3.3
+# numpy==2.2.6
 garminconnect==0.3.2
 
 psycopg[binary]
