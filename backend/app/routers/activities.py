@@ -73,7 +73,7 @@ def get_activity(activity_id: int, db: Session = Depends(get_db)):
     return get_activity_or_404(activity_id, db)
 
 
-@router.put("/activities/{activitye_id}", response_model=schemas.ActivityRead)
+@router.put("/activities/{activity_id}", response_model=schemas.ActivityRead)
 def update_activity(
     activity_id: int, data: schemas.ActivityCreate, db: Session = Depends(get_db)
 ):
