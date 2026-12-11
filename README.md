@@ -17,6 +17,7 @@
 - [API overview](#api-overview)
 - [Data model](#data-model)
 - [Project structure](#project-structure)
+- [Deploying to the cloud](#deploying-to-the-cloud)
 - [Security and privacy](#security-and-privacy)
 - [Troubleshooting](#troubleshooting)
 - [Roadmap](#roadmap)
@@ -332,6 +333,18 @@ TraMeOut_v2.0/
 
 **Adding another data source** (Suunto, Polar, ...): implement the contract in `providers/base.py` (download the activity list and recordings, translate sport names into yours), add a parser in `parsers/` for its recording format, and register it. Nothing else in the app knows which provider an activity came from.
 
+
+## Deploying to the cloud
+
+The app can run on Google Cloud Run (backend and frontend as containers) with a managed PostgreSQL such as Neon. 
+Open **https://tmo-frontend-juom5p4luq-ey.a.run.app**
+
+The Garmin sync stays on your own computer and writes to the same cloud database.
+
+Step-by-step guide: [docs/deploy-cloud-run.md](docs/deploy-cloud-run.md). After the first deployment, updates are one command: `scripts/deploy-cloud-run.sh`.
+
+
+
 ## Security and privacy
 
 This app stores **GPS tracks and heart-rate data, which are personal health data**. Treat it accordingly.
@@ -362,7 +375,6 @@ This app stores **GPS tracks and heart-rate data, which are personal health data
 
 ## Roadmap
 
-- Deploy the backend and frontend to a managed container platform (Google Cloud Run) next to a cloud PostgreSQL.
 - Run the Garmin sync as a separate job instead of a background task inside the API.
 - Move raw recordings to object storage if the database grows past free-tier limits.
 - Database migrations (Alembic) and automated backups.
