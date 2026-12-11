@@ -341,7 +341,9 @@ Open **https://tmo-frontend-juom5p4luq-ey.a.run.app**
 
 The Garmin sync stays on your own computer and writes to the same cloud database.
 
-Step-by-step guide: [docs/deploy-cloud-run.md](docs/deploy-cloud-run.md). After the first deployment, updates are one command: `scripts/deploy-cloud-run.sh`.
+Step-by-step guide: [docs/deploy-cloud-run.md](docs/deploy-cloud-run.md). 
+
+After the first deployment, updates are one command: `scripts/deploy-cloud-run.sh`.
 
 
 

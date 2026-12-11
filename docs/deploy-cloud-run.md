@@ -110,6 +110,32 @@ scripts/deploy-cloud-run.sh            # or: backend | frontend
 
 It tags each image with the git commit, so you always know which code is running.
 
+The script only runs where you run it, and nothing in the cloud triggers it. Pushing to GitHub does not deploy anything.
+
+It works on any computer that has:
+
+- a clone of the repository (the script uses git for the image tag),
+- Docker, running without sudo,
+- gcloud, logged in with gcloud auth login to the same Google account, with the project set (gcloud config set project <id>),
+- Docker authorised for the registry (gcloud auth configure-docker europe-west3-docker.pkg.dev).
+
+So on a second computer, such as your HPZ8G5 machine, you set up those four things once and then it works the same way. Nothing from the script or the guide contains a secret. Your passwords stay in Secret Manager and in your local .env, which the script never reads.
+
+Two things to remember:
+
+- Deploying is manual. If you change the code and push to GitHub, the cloud version stays on the old image until you run scripts/deploy-cloud-run.sh. The commit tag shows which version is live.
+Commit before you deploy. The tag comes from the current commit, and -dirty means there were uncommitted changes in that build. It still works, but you can't trace it back exactly.
+
+- Automatic deployment on every push (CI/CD with GitHub Actions) is possible later, and it's the natural next learning step. It needs a service account key or keyless authentication set up, so we'd do it carefully.
+
+
+
+
+
+
+
+
+
 ## 6. Rolling back
 
 ```bash
