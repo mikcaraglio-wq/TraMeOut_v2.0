@@ -58,6 +58,7 @@ for s in tmo-database-url tmo-app-secret-key tmo-app-password-hash; do
 done
 ```
 
+
 ## 3. First deployment of the backend
 
 ```bash
@@ -130,7 +131,19 @@ Commit before you deploy. The tag comes from the current commit, and -dirty mean
 
 
 
+Variables are saved (project ID and region aren't secrets):
 
+cat > ~/.tmo-gcloud.sh <<EOF
+export PROJECT_ID=$(gcloud config get-value project)
+export REGION=europe-west3
+EOF
+source ~/.tmo-gcloud.sh
+
+when opening a new terminal:
+
+source ~/.tmo-gcloud.sh 
+
+restores them
 
 
 
